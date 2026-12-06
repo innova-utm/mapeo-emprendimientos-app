@@ -1,0 +1,7 @@
+{
+  "name": "mapeo-empredimientos-app",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "angular-standalone"
+}
