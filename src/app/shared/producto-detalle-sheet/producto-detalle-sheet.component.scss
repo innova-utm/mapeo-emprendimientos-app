@@ -44,6 +44,28 @@
   font-size: 20px;
 }
 
+.sheet-fav {
+  position: absolute;
+  left: 12px;
+  top: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  color: var(--app-ink);
+  font-size: 20px;
+}
+
+.sheet-fav--active {
+  color: var(--ion-color-primary);
+  border-color: rgba(232, 93, 63, 0.35);
+  background: rgba(232, 93, 63, 0.08);
+}
+
 .sheet-body {
   padding: 8px 16px 16px;
 }

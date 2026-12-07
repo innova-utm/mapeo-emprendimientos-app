@@ -3,7 +3,7 @@ import { IonBadge, IonIcon, IonLabel, IonTabBar, IonTabButton, IonTabs } from '@
 import { addIcons } from 'ionicons';
 import { cartOutline, compassOutline, mapOutline, personOutline } from 'ionicons/icons';
 
-import { CartState } from '../core/cart/cart.state';
+import { CartService } from '../core/cart/cart.service';
 
 @Component({
   selector: 'app-tabs',
@@ -21,9 +21,9 @@ import { CartState } from '../core/cart/cart.state';
         <ion-tab-button tab="carrito" href="/tabs/carrito">
           <ion-icon aria-hidden="true" name="cart-outline"></ion-icon>
           <ion-label>Carrito</ion-label>
-          @if (cart.count() > 0) {
-            <ion-badge color="primary" class="app-tabular" [attr.aria-label]="cart.count() + ' productos en el carrito'">{{
-              cart.count()
+          @if (cart.totalItems() > 0) {
+            <ion-badge color="primary" class="app-tabular" [attr.aria-label]="cart.totalItems() + ' productos en el carrito'">{{
+              cart.totalItems()
             }}</ion-badge>
           }
         </ion-tab-button>
@@ -37,7 +37,7 @@ import { CartState } from '../core/cart/cart.state';
   imports: [IonTabs, IonTabBar, IonTabButton, IonIcon, IonLabel, IonBadge],
 })
 export class TabsPage {
-  protected readonly cart = inject(CartState);
+  protected readonly cart = inject(CartService);
 
   constructor() {
     addIcons({ compassOutline, mapOutline, cartOutline, personOutline });

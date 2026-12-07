@@ -31,12 +31,12 @@
           <span class="app-row__text">Editar perfil</span>
           <ion-icon name="chevron-forward" aria-hidden="true"></ion-icon>
         </button>
-        @for (p of proximamente; track p.titulo) {
-          <button type="button" class="app-row" disabled aria-disabled="true">
-            <ion-icon [name]="p.icono" aria-hidden="true"></ion-icon>
-            <span class="app-row__text">{{ p.titulo }}</span>
-            <span class="app-badge app-badge--soon">Próximamente</span>
-          </button>
+        @for (item of accesosCuenta; track item.ruta) {
+          <a class="app-row app-pressable" [routerLink]="item.ruta">
+            <ion-icon [name]="item.icono" aria-hidden="true"></ion-icon>
+            <span class="app-row__text">{{ item.titulo }}</span>
+            <ion-icon name="chevron-forward" aria-hidden="true"></ion-icon>
+          </a>
         }
         @if (esConsumidor()) {
           <button type="button" class="app-row" disabled aria-disabled="true">

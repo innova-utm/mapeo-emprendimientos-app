@@ -1,5 +1,6 @@
 ﻿import type { Routes } from '@angular/router';
 
+import { authGuard } from './core/auth/auth.guard';
 import { tabsRoutes } from './tabs/tabs.routes';
 
 export const routes: Routes = [
@@ -10,6 +11,30 @@ export const routes: Routes = [
       import('./emprendimiento/emprendimiento-detalle.page').then(
         (m) => m.EmprendimientoDetallePage,
       ),
+  },
+  {
+    path: 'perfil/pedidos',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./perfil/pedidos/pedidos.page').then((m) => m.PedidosPage),
+  },
+  {
+    path: 'perfil/pedidos/:pedidoId',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./perfil/pedidos/pedido-detalle.page').then((m) => m.PedidoDetallePage),
+  },
+  {
+    path: 'perfil/favoritos',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./perfil/favoritos/favoritos.page').then((m) => m.FavoritosPage),
+  },
+  {
+    path: 'perfil/reportes',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./perfil/reportes/reportes.page').then((m) => m.ReportesPage),
   },
   {
     path: 'auth',

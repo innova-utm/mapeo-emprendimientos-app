@@ -1,0 +1,184 @@
+<ion-header [translucent]="false" class="fav-header">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/perfil" text=""></ion-back-button>
+    </ion-buttons>
+    <ion-title>Favoritos</ion-title>
+  </ion-toolbar>
+
+  <div class="segment-wrap">
+    <ion-segment [value]="segmento()" (ionChange)="cambiarSegmento($event)">
+      <ion-segment-button value="emprendimientos">
+        <ion-label>Emprendimientos</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="productos">
+        <ion-label>Productos</ion-label>
+      </ion-segment-button>
+    </ion-segment>
+  </div>
+</ion-header>
+
+<ion-content>
+  <ion-refresher slot="fixed" (ionRefresh)="refrescar($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <main class="app-screen">
+    @if (segmento() === 'emprendimientos') {
+      @if (favoritos.loadingEmprendimientos() && favoritos.emprendimientos().length === 0) {
+        <div class="fav-list">
+          @for (s of skeletons; track s) {
+            <div class="app-card fav-card">
+              <ion-skeleton-text animated class="fav-card__thumb"></ion-skeleton-text>
+              <div style="flex: 1">
+                <ion-skeleton-text animated style="width: 72%; height: 16px; border-radius: 6px"></ion-skeleton-text>
+                <ion-skeleton-text animated style="width: 46%; height: 13px; margin-top: 8px; border-radius: 6px"></ion-skeleton-text>
+              </div>
+            </div>
+          }
+        </div>
+      } @else if (error() && favoritos.emprendimientos().length === 0) {
+        <section class="app-empty-state app-enter">
+          <ion-icon name="heart-dislike-outline" aria-hidden="true"></ion-icon>
+          <h2>No pudimos cargar tus favoritos</h2>
+          <p>Revisa tu conexión e inténtalo de nuevo.</p>
+          <button type="button" class="app-btn app-btn--primary" (click)="cargarTodo()">Reintentar</button>
+        </section>
+      } @else if (favoritos.emprendimientos().length === 0) {
+        <section class="app-empty-state app-enter">
+          <ion-icon name="storefront-outline" aria-hidden="true"></ion-icon>
+          <h2>Aún no guardas emprendimientos</h2>
+          <p>Toca el corazón en cualquier tienda local para tenerla siempre a mano.</p>
+          <a class="app-btn app-btn--primary" routerLink="/tabs/explorar">
+            <ion-icon name="compass-outline" aria-hidden="true"></ion-icon>
+            Explorar tiendas
+          </a>
+        </section>
+      } @else {
+        <div class="fav-list app-enter">
+          @for (fav of favoritos.emprendimientos(); track fav.id) {
+            @let img = fav.imagenPrincipalUrl | mediaUrl;
+            <article
+              class="app-card fav-card app-pressable"
+              [class.fav-card--inactive]="fav.estado !== 'activo'"
+              role="button"
+              tabindex="0"
+              (click)="abrirEmprendimiento(fav)"
+              (keydown.enter)="abrirEmprendimiento(fav)"
+            >
+              <div class="fav-card__thumb fav-card__thumb--store">
+                @if (img && !failedImages()[fav.id]) {
+                  <img [src]="img" [alt]="fav.nombre" loading="lazy" (error)="markImageFailed(fav.id)" />
+                } @else {
+                  <div class="app-media-placeholder">
+                    <ion-icon name="storefront-outline" aria-hidden="true"></ion-icon>
+                  </div>
+                }
+              </div>
+
+              <div class="fav-card__body">
+                <h2 class="fav-card__title">{{ fav.nombre }}</h2>
+                @if (fav.categoriaNombre) {
+                  <p class="fav-card__sub">{{ fav.categoriaNombre }}</p>
+                }
+                @if (fav.estado === 'inactivo') {
+                  <span class="state-badge state-badge--inactive">Inactivo</span>
+                } @else if (fav.estado === 'suspendido') {
+                  <span class="state-badge state-badge--suspended">Suspendido</span>
+                }
+              </div>
+
+              <button
+                type="button"
+                class="fav-remove app-pressable"
+                (click)="quitarEmprendimiento($event, fav)"
+                [attr.aria-label]="'Quitar ' + fav.nombre + ' de favoritos'"
+              >
+                <ion-icon name="heart" aria-hidden="true"></ion-icon>
+              </button>
+            </article>
+          }
+        </div>
+      }
+    } @else {
+      @if (favoritos.loadingProductos() && favoritos.productos().length === 0) {
+        <div class="fav-list">
+          @for (s of skeletons; track s) {
+            <div class="app-card fav-card">
+              <ion-skeleton-text animated class="fav-card__thumb"></ion-skeleton-text>
+              <div style="flex: 1">
+                <ion-skeleton-text animated style="width: 72%; height: 16px; border-radius: 6px"></ion-skeleton-text>
+                <ion-skeleton-text animated style="width: 52%; height: 13px; margin-top: 8px; border-radius: 6px"></ion-skeleton-text>
+              </div>
+            </div>
+          }
+        </div>
+      } @else if (error() && favoritos.productos().length === 0) {
+        <section class="app-empty-state app-enter">
+          <ion-icon name="heart-dislike-outline" aria-hidden="true"></ion-icon>
+          <h2>No pudimos cargar tus favoritos</h2>
+          <p>Revisa tu conexión e inténtalo de nuevo.</p>
+          <button type="button" class="app-btn app-btn--primary" (click)="cargarTodo()">Reintentar</button>
+        </section>
+      } @else if (favoritos.productos().length === 0) {
+        <section class="app-empty-state app-enter">
+          <ion-icon name="image-outline" aria-hidden="true"></ion-icon>
+          <h2>Aún no guardas productos</h2>
+          <p>Abre cualquier producto y toca el corazón para volver a encontrarlo rápido.</p>
+          <a class="app-btn app-btn--primary" routerLink="/tabs/explorar">
+            <ion-icon name="compass-outline" aria-hidden="true"></ion-icon>
+            Explorar productos
+          </a>
+        </section>
+      } @else {
+        <div class="fav-list app-enter">
+          @for (fav of favoritos.productos(); track fav.id) {
+            @let img = fav.imagenPrincipalUrl | mediaUrl;
+            @let badge = estadoBadgeProducto(fav);
+            <article
+              class="app-card fav-card app-pressable"
+              [class.fav-card--inactive]="!!badge"
+              role="button"
+              tabindex="0"
+              (click)="abrirProducto(fav)"
+              (keydown.enter)="abrirProducto(fav)"
+            >
+              <div class="fav-card__thumb">
+                @if (img && !failedImages()[fav.id]) {
+                  <img [src]="img" [alt]="fav.nombre" loading="lazy" (error)="markImageFailed(fav.id)" />
+                } @else {
+                  <div class="app-media-placeholder">
+                    <ion-icon name="image-outline" aria-hidden="true"></ion-icon>
+                  </div>
+                }
+              </div>
+
+              <div class="fav-card__body">
+                <h2 class="fav-card__title">{{ fav.nombre }}</h2>
+                <p class="fav-card__sub">{{ fav.emprendimientoNombre }}</p>
+                @if (badge) {
+                  <span
+                    class="state-badge"
+                    [class.state-badge--suspended]="fav.emprendimientoEstado === 'suspendido'"
+                    [class.state-badge--inactive]="fav.emprendimientoEstado !== 'suspendido'"
+                  >
+                    {{ badge }}
+                  </span>
+                }
+              </div>
+
+              <button
+                type="button"
+                class="fav-remove app-pressable"
+                (click)="quitarProducto($event, fav)"
+                [attr.aria-label]="'Quitar ' + fav.nombre + ' de favoritos'"
+              >
+                <ion-icon name="heart" aria-hidden="true"></ion-icon>
+              </button>
+            </article>
+          }
+        </div>
+      }
+    }
+  </main>
+</ion-content>

@@ -13,13 +13,17 @@ import {
   bagAddOutline,
   checkmarkCircle,
   closeOutline,
+  heart,
+  heartOutline,
   imageOutline,
   removeOutline,
   storefrontOutline,
 } from 'ionicons/icons';
 
-import { CartState } from '../../core/cart/cart.state';
+import { AuthService } from '../../core/auth/auth.service';
+import { CartService } from '../../core/cart/cart.service';
 import type { PresentacionResponseDto, ProductoResponseDto } from '../../core/models/explorar.models';
+import { FavoritosService } from '../../core/services/favoritos.service';
 import { ProductosService } from '../../core/services/productos.service';
 import { getPresentacionPriceLabel, MediaUrlPipe } from '../../core/utils/media-url';
 
@@ -31,13 +35,16 @@ import { getPresentacionPriceLabel, MediaUrlPipe } from '../../core/utils/media-
 })
 export class ProductoDetalleSheetComponent implements OnInit {
   private readonly productosService = inject(ProductosService);
-  private readonly cartState = inject(CartState);
+  private readonly cartService = inject(CartService);
+  private readonly auth = inject(AuthService);
+  private readonly favoritos = inject(FavoritosService);
   private readonly modalCtrl = inject(ModalController);
   private readonly toastCtrl = inject(ToastController);
   private readonly router = inject(Router);
 
   @Input() productoId?: string;
   @Input() initialProducto?: ProductoResponseDto;
+  @Input() emprendimientoFallback?: { id: string; nombre: string };
   @Input() showStoreLink = true;
 
   readonly producto = signal<ProductoResponseDto | null>(null);
@@ -46,6 +53,12 @@ export class ProductoDetalleSheetComponent implements OnInit {
   readonly selectedPresentacionId = signal<string | null>(null);
   readonly cantidad = signal(1);
   readonly failedImages = signal<Record<string, boolean>>({});
+  readonly togglingFav = signal(false);
+
+  readonly esFavorito = computed(() => {
+    const id = this.producto()?.id ?? this.productoId;
+    return id ? this.favoritos.isProductoFavorito(id) : false;
+  });
 
   readonly imagenes = computed(() => {
     const p = this.producto();
@@ -92,6 +105,8 @@ export class ProductoDetalleSheetComponent implements OnInit {
       bagAddOutline,
       checkmarkCircle,
       closeOutline,
+      heart,
+      heartOutline,
       imageOutline,
       removeOutline,
       storefrontOutline,
@@ -155,12 +170,67 @@ export class ProductoDetalleSheetComponent implements OnInit {
     this.failedImages.update((prev) => ({ ...prev, [url]: true }));
   }
 
+  async toggleFavorito(): Promise<void> {
+    const prod = this.producto();
+    if (!prod || this.togglingFav()) return;
+
+    if (!this.auth.isAuthenticated()) {
+      const toast = await this.toastCtrl.create({
+        message: 'Inicia sesión para guardar tus productos favoritos.',
+        duration: 2400,
+        position: 'bottom',
+        color: 'dark',
+      });
+      await toast.present();
+      return;
+    }
+
+    this.togglingFav.set(true);
+    this.favoritos.toggleProducto(prod.id).subscribe({
+      next: async (agregado) => {
+        this.togglingFav.set(false);
+        const toast = await this.toastCtrl.create({
+          message: agregado ? 'Guardado en tus favoritos.' : 'Quitado de favoritos.',
+          duration: 1900,
+          position: 'bottom',
+          color: 'dark',
+        });
+        await toast.present();
+      },
+      error: async () => {
+        this.togglingFav.set(false);
+        const toast = await this.toastCtrl.create({
+          message: 'No pudimos actualizar favoritos. Inténtalo de nuevo.',
+          duration: 2100,
+          position: 'bottom',
+          color: 'dark',
+        });
+        await toast.present();
+      },
+    });
+  }
+
   async addToCart(): Promise<void> {
     const prod = this.producto();
     const pres = this.selectedPresentacion();
     if (!prod || !pres) return;
 
-    this.cartState.addItemPreview({
+    const empId = prod.emprendimiento?.id ?? this.emprendimientoFallback?.id ?? '';
+    const empNombre = prod.emprendimiento?.nombre ?? this.emprendimientoFallback?.nombre ?? 'Emprendimiento local';
+    if (!empId) {
+      const toast = await this.toastCtrl.create({
+        message: 'Espera un momento mientras cargamos los datos de la tienda.',
+        duration: 2000,
+        position: 'bottom',
+        color: 'dark',
+      });
+      await toast.present();
+      return;
+    }
+
+    this.cartService.addItem({
+      emprendimientoId: empId,
+      emprendimientoNombre: empNombre,
       productoId: prod.id,
       productoNombre: prod.nombre,
       presentacionId: pres.id,
@@ -168,11 +238,12 @@ export class ProductoDetalleSheetComponent implements OnInit {
       cantidad: this.cantidad(),
       precioUnitario: pres.requiereCotizacion || pres.precio == null ? null : Number(pres.precio),
       requiereCotizacion: pres.requiereCotizacion,
+      imagenUrl: this.imagenes()[0] ?? prod.imagenPrincipal ?? null,
     });
 
     const toast = await this.toastCtrl.create({
-      message: `${this.cantidad()} × ${prod.nombre} (${pres.nombre}) añadido. Carrito completo llega en el siguiente módulo.`,
-      duration: 2400,
+      message: `${this.cantidad()} × ${prod.nombre} (${pres.nombre}) agregado al carrito.`,
+      duration: 2100,
       position: 'bottom',
       color: 'dark',
     });

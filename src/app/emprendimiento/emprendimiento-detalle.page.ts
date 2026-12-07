@@ -16,6 +16,7 @@ import {
   chatbubbleEllipsesOutline,
   flagOutline,
   globeOutline,
+  heart,
   heartOutline,
   imageOutline,
   locationOutline,
@@ -30,12 +31,14 @@ import {
   timeOutline,
 } from 'ionicons/icons';
 
+import { AuthService } from '../core/auth/auth.service';
 import type {
   EmprendimientoDetalleDto,
   ProductoResponseDto,
   ResenaResponseDto,
 } from '../core/models/explorar.models';
 import { EmprendimientosService } from '../core/services/emprendimientos.service';
+import { FavoritosService } from '../core/services/favoritos.service';
 import { ProductosService } from '../core/services/productos.service';
 import {
   buildGoogleMapsUrl,
@@ -43,6 +46,7 @@ import {
   MediaUrlPipe,
 } from '../core/utils/media-url';
 import { ProductoDetalleSheetComponent } from '../shared/producto-detalle-sheet/producto-detalle-sheet.component';
+import { ReporteSheetComponent } from '../shared/reporte-sheet/reporte-sheet.component';
 
 @Component({
   selector: 'app-emprendimiento-detalle',
@@ -63,12 +67,20 @@ export class EmprendimientoDetallePage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly emprendimientosService = inject(EmprendimientosService);
   private readonly productosService = inject(ProductosService);
+  private readonly auth = inject(AuthService);
+  private readonly favoritos = inject(FavoritosService);
   private readonly modalCtrl = inject(ModalController);
   private readonly toastCtrl = inject(ToastController);
 
   readonly loading = signal(true);
   readonly error = signal(false);
   readonly emprendimiento = signal<EmprendimientoDetalleDto | null>(null);
+  readonly togglingFav = signal(false);
+
+  readonly esFavorito = computed(() => {
+    const id = this.emprendimiento()?.id;
+    return id ? this.favoritos.isEmprendimientoFavorito(id) : false;
+  });
 
   readonly productos = signal<ProductoResponseDto[]>([]);
   readonly productosLoading = signal(false);
@@ -119,6 +131,7 @@ export class EmprendimientoDetallePage implements OnInit {
       chatbubbleEllipsesOutline,
       flagOutline,
       globeOutline,
+      heart,
       heartOutline,
       imageOutline,
       locationOutline,
@@ -196,11 +209,13 @@ export class EmprendimientoDetallePage implements OnInit {
   }
 
   async openProducto(prod: ProductoResponseDto): Promise<void> {
+    const emp = this.emprendimiento();
     const modal = await this.modalCtrl.create({
       component: ProductoDetalleSheetComponent,
       componentProps: {
         productoId: prod.id,
         initialProducto: prod,
+        emprendimientoFallback: emp ? { id: emp.id, nombre: emp.nombre } : undefined,
         showStoreLink: false,
       },
       breakpoints: [0, 0.78, 0.96],
@@ -238,11 +253,53 @@ export class EmprendimientoDetallePage implements OnInit {
   }
 
   async toggleFavorito(): Promise<void> {
-    await this.showToast('Disponible en el siguiente módulo');
+    const emp = this.emprendimiento();
+    if (!emp || this.togglingFav()) return;
+
+    if (!this.auth.isAuthenticated()) {
+      await this.showToast('Inicia sesión para guardar tus emprendimientos favoritos.');
+      return;
+    }
+
+    this.togglingFav.set(true);
+    this.favoritos.toggleEmprendimiento(emp.id).subscribe({
+      next: async (agregado) => {
+        this.togglingFav.set(false);
+        await this.showToast(
+          agregado ? 'Guardado en tus favoritos.' : 'Quitado de tus favoritos.',
+        );
+      },
+      error: async () => {
+        this.togglingFav.set(false);
+        await this.showToast('No pudimos actualizar favoritos. Inténtalo de nuevo.');
+      },
+    });
   }
 
   async reportar(): Promise<void> {
-    await this.showToast('Disponible en el siguiente módulo');
+    const emp = this.emprendimiento();
+    if (!emp) return;
+
+    if (!this.auth.isAuthenticated()) {
+      await this.showToast('Inicia sesión para enviar un reporte.');
+      return;
+    }
+
+    const modal = await this.modalCtrl.create({
+      component: ReporteSheetComponent,
+      componentProps: {
+        emprendimientoId: emp.id,
+        emprendimientoNombre: emp.nombre,
+      },
+      breakpoints: [0, 0.85, 0.96],
+      initialBreakpoint: 0.88,
+      cssClass: 'app-sheet',
+    });
+    await modal.present();
+    const { role } = await modal.onWillDismiss();
+    if (role === 'enviado') {
+      await this.showToast('Reporte enviado. Nuestro equipo lo revisará pronto.');
+    }
   }
 
   comoLlegarUrl(lat: number, lng: number): string {

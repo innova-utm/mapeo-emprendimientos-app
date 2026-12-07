@@ -52,10 +52,10 @@ export class PerfilPage implements OnInit {
   });
   protected readonly esConsumidor = computed(() => this.auth.currentUser()?.rol === 'consumidor');
 
-  protected readonly proximamente: { icono: string; titulo: string }[] = [
-    { icono: 'bag-handle-outline', titulo: 'Mis pedidos' },
-    { icono: 'heart-outline', titulo: 'Favoritos' },
-    { icono: 'megaphone-outline', titulo: 'Mis reportes' },
+  protected readonly accesosCuenta: { icono: string; titulo: string; ruta: string }[] = [
+    { icono: 'bag-handle-outline', titulo: 'Mis pedidos', ruta: '/perfil/pedidos' },
+    { icono: 'heart-outline', titulo: 'Favoritos', ruta: '/perfil/favoritos' },
+    { icono: 'megaphone-outline', titulo: 'Mis reportes', ruta: '/perfil/reportes' },
   ];
 
   protected readonly mailtoEliminar = computed(() => {

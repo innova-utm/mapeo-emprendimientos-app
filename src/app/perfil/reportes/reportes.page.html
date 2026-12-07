@@ -1,0 +1,100 @@
+<ion-header [translucent]="false" class="rep-header">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/perfil" text=""></ion-back-button>
+    </ion-buttons>
+    <ion-title>Mis reportes</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <ion-refresher slot="fixed" (ionRefresh)="refrescar($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <main class="app-screen">
+    @if (loading()) {
+      <div class="rep-list">
+        @for (s of skeletons; track s) {
+          <div class="app-card">
+            <div style="display: flex; justify-content: space-between; gap: 10px">
+              <ion-skeleton-text animated style="width: 48%; height: 15px; border-radius: 6px"></ion-skeleton-text>
+              <ion-skeleton-text animated style="width: 24%; height: 22px; border-radius: 999px"></ion-skeleton-text>
+            </div>
+            <ion-skeleton-text animated style="width: 70%; height: 18px; margin-top: 10px; border-radius: 6px"></ion-skeleton-text>
+            <ion-skeleton-text animated style="width: 100%; height: 38px; margin-top: 8px; border-radius: 6px"></ion-skeleton-text>
+          </div>
+        }
+      </div>
+    } @else if (error()) {
+      <section class="app-empty-state app-enter">
+        <ion-icon name="megaphone-outline" aria-hidden="true"></ion-icon>
+        <h2>No pudimos cargar tus reportes</h2>
+        <p>Revisa tu conexión e inténtalo nuevamente.</p>
+        <button type="button" class="app-btn app-btn--primary" (click)="cargar(1)">
+          Reintentar
+        </button>
+      </section>
+    } @else if (reportes().length === 0) {
+      <section class="app-empty-state app-enter">
+        <ion-icon name="flag-outline" aria-hidden="true"></ion-icon>
+        <h2>No has enviado reportes</h2>
+        <p>
+          Si alguna vez tienes un inconveniente con un emprendimiento o pedido, puedes reportarlo desde su ficha y dar seguimiento aquí.
+        </p>
+        <a class="app-btn app-btn--ghost" routerLink="/tabs/explorar">
+          Volver a explorar
+        </a>
+      </section>
+    } @else {
+      <div class="rep-list app-enter">
+        @for (rep of reportes(); track rep.id) {
+          <article class="app-card rep-card">
+            <div class="rep-card__top">
+              <span class="rep-card__motivo">{{ labelMotivo(rep.motivo) }}</span>
+              <span class="rep-badge" [class]="'rep-badge rep-badge--' + rep.estado">
+                {{ labelEstado(rep.estado) }}
+              </span>
+            </div>
+
+            <div class="rep-card__store">
+              <ion-icon name="storefront-outline" aria-hidden="true"></ion-icon>
+              <h2 class="rep-card__name">{{ rep.emprendimientoNombre }}</h2>
+            </div>
+
+            <p class="rep-card__desc">{{ rep.descripcion }}</p>
+
+            <p class="app-muted rep-card__date app-tabular">
+              Enviado el {{ fechaEc(rep.fechaCreacion) }}
+            </p>
+
+            @if (rep.resolucion) {
+              <div class="rep-resolution">
+                <ion-icon name="checkmark-circle-outline" aria-hidden="true"></ion-icon>
+                <div>
+                  <span class="rep-resolution__label">Respuesta del equipo</span>
+                  <p class="rep-resolution__text">{{ rep.resolucion }}</p>
+                  @if (rep.fechaResolucion) {
+                    <span class="rep-resolution__date app-tabular">{{ fechaEc(rep.fechaResolucion) }}</span>
+                  }
+                </div>
+              </div>
+            }
+          </article>
+        }
+      </div>
+
+      @if (page() < totalPages()) {
+        <button
+          type="button"
+          class="app-btn app-btn--ghost"
+          style="margin-top: 16px"
+          [disabled]="loadingMore()"
+          (click)="cargarMas()"
+        >
+          {{ loadingMore() ? 'Cargando más…' : 'Cargar más reportes' }}
+        </button>
+      }
+    }
+  </main>
+</ion-content>

@@ -1,6 +1,19 @@
 <ion-content class="sheet-content">
   <div class="sheet-shell">
     <div class="sheet-head">
+      @if (producto()) {
+        <button
+          type="button"
+          class="sheet-fav app-pressable"
+          [class.sheet-fav--active]="esFavorito()"
+          [disabled]="togglingFav()"
+          (click)="toggleFavorito()"
+          [attr.aria-label]="esFavorito() ? 'Quitar producto de favoritos' : 'Guardar producto en favoritos'"
+          [attr.aria-pressed]="esFavorito()"
+        >
+          <ion-icon [name]="esFavorito() ? 'heart' : 'heart-outline'" aria-hidden="true"></ion-icon>
+        </button>
+      }
       <div class="sheet-handle" aria-hidden="true"></div>
       <button type="button" class="sheet-close app-pressable" (click)="dismiss()" aria-label="Cerrar detalle">
         <ion-icon name="close-outline" aria-hidden="true"></ion-icon>

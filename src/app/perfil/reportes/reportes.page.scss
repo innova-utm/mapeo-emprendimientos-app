@@ -1,0 +1,124 @@
+.rep-header {
+  border-bottom: 1px solid var(--app-border);
+}
+
+.rep-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rep-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rep-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.rep-card__motivo {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--app-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.rep-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  flex: none;
+}
+
+.rep-badge--pendiente {
+  background: rgba(232, 93, 63, 0.12);
+  color: #b8432a;
+}
+.rep-badge--en_revision {
+  background: rgba(217, 119, 6, 0.14);
+  color: #92400e;
+}
+.rep-badge--resuelto {
+  background: rgba(22, 163, 74, 0.12);
+  color: #15803d;
+}
+.rep-badge--descartado {
+  background: #f3f1ec;
+  color: var(--app-muted);
+}
+
+.rep-card__store {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rep-card__store ion-icon {
+  font-size: 18px;
+  color: var(--ion-color-primary);
+  flex: none;
+}
+
+.rep-card__name {
+  font-size: 16px;
+  line-height: 1.25;
+}
+
+.rep-card__desc {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--app-ink);
+}
+
+.rep-card__date {
+  margin: 0;
+  font-size: 12px;
+}
+
+.rep-resolution {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 4px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fcfbf9;
+  border: 1px solid var(--app-border);
+}
+.rep-resolution ion-icon {
+  font-size: 18px;
+  color: var(--app-success);
+  flex: none;
+  margin-top: 2px;
+}
+
+.rep-resolution__label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--app-ink);
+}
+
+.rep-resolution__text {
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--app-muted);
+}
+
+.rep-resolution__date {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--app-muted);
+}

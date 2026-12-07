@@ -1,0 +1,176 @@
+<ion-header [translucent]="false" class="det-header">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/perfil/pedidos" text=""></ion-back-button>
+    </ion-buttons>
+    <ion-title>Detalle del pedido</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <main class="app-screen">
+    @if (loading()) {
+      <div class="app-card">
+        <ion-skeleton-text animated style="width: 40%; height: 18px; border-radius: 6px"></ion-skeleton-text>
+        <ion-skeleton-text animated style="width: 75%; height: 22px; margin-top: 10px; border-radius: 6px"></ion-skeleton-text>
+        <ion-skeleton-text animated style="width: 50%; height: 14px; margin-top: 8px; border-radius: 6px"></ion-skeleton-text>
+      </div>
+      <div class="app-card" style="margin-top: 14px">
+        <ion-skeleton-text animated style="width: 100%; height: 54px; border-radius: 8px"></ion-skeleton-text>
+        <ion-skeleton-text animated style="width: 100%; height: 54px; margin-top: 10px; border-radius: 8px"></ion-skeleton-text>
+      </div>
+    } @else if (error() || !pedido()) {
+      <section class="app-empty-state app-enter">
+        <ion-icon name="bag-handle-outline" aria-hidden="true"></ion-icon>
+        <h2>No pudimos cargar el pedido</h2>
+        <p>Puede que haya un problema de conexión o el pedido ya no esté disponible.</p>
+        <button type="button" class="app-btn app-btn--primary" (click)="cargarPedido()">
+          Reintentar
+        </button>
+      </section>
+    } @else if (pedido(); as ped) {
+      <div class="det-stack app-enter">
+        <!-- Cabecera del pedido -->
+        <section class="app-card">
+          <div class="head-top">
+            <span class="head-code app-tabular">{{ ped.codigoPedido }}</span>
+            <span class="status-badge" [class]="'status-badge status-badge--' + ped.estado">
+              {{ labelEstado(ped.estado) }}
+            </span>
+          </div>
+
+          <a class="store-row app-pressable" [routerLink]="['/emprendimiento', ped.emprendimientoId]">
+            <ion-icon name="storefront-outline" aria-hidden="true"></ion-icon>
+            <h1 class="store-name">{{ ped.nombreEmprendimiento }}</h1>
+          </a>
+
+          <p class="app-muted head-date app-tabular">
+            Creado el {{ fechaEc(ped.fechaCreacion) }} (hora Ecuador)
+          </p>
+
+          @if (ped.compradorConfirmoRecepcion) {
+            <div class="confirmed-banner">
+              <ion-icon name="checkmark-circle" aria-hidden="true"></ion-icon>
+              <span>
+                Confirmaste recepción
+                @if (ped.fechaConfirmacionComprador) {
+                  el <strong class="app-tabular">{{ fechaEc(ped.fechaConfirmacionComprador) }}</strong>
+                }
+              </span>
+            </div>
+          }
+
+          @if (whatsappUrl(); as waUrl) {
+            <a
+              class="app-btn app-btn--whatsapp"
+              style="margin-top: 14px"
+              [href]="waUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <ion-icon name="logo-whatsapp" aria-hidden="true"></ion-icon>
+              Escribir al emprendimiento por WhatsApp
+            </a>
+          }
+        </section>
+
+        <!-- Productos (snapshots) -->
+        <h2 class="app-section-label" style="margin-top: 6px">Productos del pedido</h2>
+        <section class="app-card app-card--flush">
+          @for (det of ped.detalles; track det.id) {
+            <div class="snap-row">
+              <div class="snap-row__info">
+                <span class="snap-row__qty app-tabular">{{ det.cantidad }}×</span>
+                <div class="snap-row__text">
+                  <p class="snap-row__name">{{ det.nombreProducto }}</p>
+                  <p class="snap-row__pres">{{ det.nombrePresentacion }} · <span class="app-tabular">{{ formatDetalleUnitario(det) }}</span></p>
+                </div>
+              </div>
+              <span
+                class="snap-row__price app-tabular"
+                [class.snap-row__price--quote]="det.requiereCotizacion || det.precioUnitario === null || det.precioUnitario === undefined"
+              >
+                {{ formatDetallePrecio(det) }}
+              </span>
+            </div>
+          }
+
+          <div class="snap-total">
+            <span>Total referencial</span>
+            <strong class="app-tabular">{{ formatTotal(ped) }}</strong>
+          </div>
+        </section>
+
+        @if (ped.notaComprador) {
+          <section class="app-card">
+            <h2 class="note-title">Tu nota para el vendedor</h2>
+            <p class="note-text">{{ ped.notaComprador }}</p>
+          </section>
+        }
+
+        <!-- Acciones del comprador: confirmar recepción + reseña -->
+        <section class="app-card actions-card">
+          <h2 class="actions-title">¿Todo bien con tu pedido?</h2>
+
+          @if (puedeConfirmarRecepcion()) {
+            <button
+              type="button"
+              class="app-btn app-btn--primary"
+              [disabled]="confirmando()"
+              (click)="confirmarRecepcion()"
+            >
+              @if (confirmando()) {
+                <ion-spinner name="crescent" aria-hidden="true"></ion-spinner>
+                <span>Confirmando…</span>
+              } @else {
+                <ion-icon name="checkmark-done-outline" aria-hidden="true"></ion-icon>
+                <span>Confirmar que recibí mi pedido</span>
+              }
+            </button>
+          }
+
+          @if (puedeCalificar()) {
+            @if (resena(); as rev) {
+              <div class="my-review">
+                <div class="my-review__stars" [attr.aria-label]="rev.valoracion + ' de 5 estrellas'">
+                  @for (s of starsArray; track s) {
+                    <ion-icon
+                      name="star"
+                      [class.my-review__star--dim]="s > rev.valoracion"
+                      aria-hidden="true"
+                    ></ion-icon>
+                  }
+                </div>
+                @if (rev.comentario) {
+                  <p class="my-review__text">{{ rev.comentario }}</p>
+                }
+              </div>
+              <button type="button" class="app-btn app-btn--ghost" (click)="abrirResena()">
+                <ion-icon name="star-outline" aria-hidden="true"></ion-icon>
+                Editar mi reseña
+              </button>
+            } @else {
+              <button type="button" class="app-btn" (click)="abrirResena()">
+                <ion-icon name="star-outline" aria-hidden="true"></ion-icon>
+                Calificar compra
+              </button>
+            }
+          } @else if (ped.estado !== 'cancelado') {
+            <p class="app-muted" style="margin: 0; font-size: 13px">
+              Podrás calificar esta compra cuando el pedido esté confirmado o entregado.
+            </p>
+          }
+
+          <button
+            type="button"
+            class="report-link app-pressable"
+            (click)="abrirReporte()"
+          >
+            <ion-icon name="flag-outline" aria-hidden="true"></ion-icon>
+            <span>Reportar un problema con este pedido</span>
+          </button>
+        </section>
+      </div>
+    }
+  </main>
+</ion-content>

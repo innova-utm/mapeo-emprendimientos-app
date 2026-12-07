@@ -1,0 +1,124 @@
+<ion-header [translucent]="false" class="pedidos-header">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/perfil" text=""></ion-back-button>
+    </ion-buttons>
+    <ion-title>Mis pedidos</ion-title>
+  </ion-toolbar>
+
+  <div class="app-chips-rail" role="tablist" aria-label="Filtrar pedidos por estado">
+    @for (f of filtros; track f.value) {
+      <button
+        type="button"
+        role="tab"
+        class="app-chip"
+        [class.app-chip--active]="filtroActivo() === f.value"
+        [attr.aria-selected]="filtroActivo() === f.value"
+        (click)="seleccionarFiltro(f.value)"
+      >
+        {{ f.label }}
+      </button>
+    }
+  </div>
+</ion-header>
+
+<ion-content>
+  <ion-refresher slot="fixed" (ionRefresh)="refrescar($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <main class="app-screen">
+    @if (loading()) {
+      <div class="pedidos-list">
+        @for (s of skeletons; track s) {
+          <div class="app-card">
+            <div style="display: flex; justify-content: space-between; gap: 12px">
+              <ion-skeleton-text animated style="width: 34%; height: 16px; border-radius: 6px"></ion-skeleton-text>
+              <ion-skeleton-text animated style="width: 24%; height: 22px; border-radius: 999px"></ion-skeleton-text>
+            </div>
+            <ion-skeleton-text animated style="width: 68%; height: 18px; margin-top: 10px; border-radius: 6px"></ion-skeleton-text>
+            <ion-skeleton-text animated style="width: 48%; height: 14px; margin-top: 8px; border-radius: 6px"></ion-skeleton-text>
+          </div>
+        }
+      </div>
+    } @else if (error()) {
+      <section class="app-empty-state app-enter">
+        <ion-icon name="bag-handle-outline" aria-hidden="true"></ion-icon>
+        <h2>No pudimos cargar tus pedidos</h2>
+        <p>Revisa tu conexión a internet e inténtalo de nuevo.</p>
+        <button type="button" class="app-btn app-btn--primary" (click)="cargar(1)">
+          Reintentar
+        </button>
+      </section>
+    } @else if (pedidos().length === 0) {
+      <section class="app-empty-state app-enter">
+        <ion-icon name="bag-handle-outline" aria-hidden="true"></ion-icon>
+        @if (filtroActivo() === 'todos') {
+          <h2>Aún no has hecho pedidos</h2>
+          <p>Cuando pidas a un emprendimiento local, podrás seguir su estado y calificar tu compra aquí.</p>
+          <a class="app-btn app-btn--primary" routerLink="/tabs/explorar">
+            <ion-icon name="compass-outline" aria-hidden="true"></ion-icon>
+            Explorar tiendas
+          </a>
+        } @else {
+          <h2>Sin pedidos en este estado</h2>
+          <p>No tienes pedidos marcados como "{{ labelEstado($any(filtroActivo())) }}".</p>
+          <button type="button" class="app-btn app-btn--ghost" (click)="seleccionarFiltro('todos')">
+            Ver todos mis pedidos
+          </button>
+        }
+      </section>
+    } @else {
+      <div class="pedidos-list app-enter">
+        @for (ped of pedidos(); track ped.id) {
+          <a
+            class="app-card pedido-card app-pressable"
+            [routerLink]="['/perfil/pedidos', ped.id]"
+          >
+            <div class="pedido-card__top">
+              <span class="pedido-card__code app-tabular">{{ ped.codigoPedido }}</span>
+              <span class="status-badge" [class]="'status-badge status-badge--' + ped.estado">
+                {{ labelEstado(ped.estado) }}
+              </span>
+            </div>
+
+            <div class="pedido-card__store">
+              <ion-icon name="storefront-outline" aria-hidden="true"></ion-icon>
+              <h2 class="pedido-card__name">{{ ped.nombreEmprendimiento }}</h2>
+              <ion-icon name="chevron-forward" class="pedido-card__chev" aria-hidden="true"></ion-icon>
+            </div>
+
+            <div class="pedido-card__meta">
+              <span class="app-muted app-tabular">{{ fechaEc(ped.fechaCreacion) }}</span>
+              <span class="pedido-card__total app-tabular">{{ formatTotal(ped) }}</span>
+            </div>
+
+            <div class="pedido-card__foot">
+              <span class="app-muted app-tabular">
+                {{ totalUnidades(ped) }} {{ totalUnidades(ped) === 1 ? 'producto' : 'productos' }}
+              </span>
+              @if (ped.compradorConfirmoRecepcion) {
+                <span class="received-pill">
+                  <ion-icon name="checkmark-circle-outline" aria-hidden="true"></ion-icon>
+                  Recibido
+                </span>
+              }
+            </div>
+          </a>
+        }
+      </div>
+
+      @if (page() < totalPages()) {
+        <button
+          type="button"
+          class="app-btn app-btn--ghost"
+          style="margin-top: 16px"
+          [disabled]="loadingMore()"
+          (click)="cargarMas()"
+        >
+          {{ loadingMore() ? 'Cargando más…' : 'Cargar más pedidos' }}
+        </button>
+      }
+    }
+  </main>
+</ion-content>

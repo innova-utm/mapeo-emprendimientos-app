@@ -1,0 +1,193 @@
+<ion-header [translucent]="false" class="cart-header">
+  <ion-toolbar>
+    <ion-title>Carrito</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <main class="app-screen cart-screen">
+    @if (cart.gruposPorTienda().length === 0) {
+      <section class="app-empty-state app-enter">
+        <ion-icon name="cart-outline" aria-hidden="true"></ion-icon>
+        <h2>Tu carrito está vacío</h2>
+        <p>
+          Explora emprendimientos locales cerca de ti y agrega productos para coordinar tu pedido por WhatsApp.
+        </p>
+        <a class="app-btn app-btn--primary" routerLink="/tabs/explorar">
+          <ion-icon name="compass-outline" aria-hidden="true"></ion-icon>
+          Explorar tiendas
+        </a>
+      </section>
+    } @else {
+      <p class="cart-intro app-muted">
+        @if (cart.gruposPorTienda().length === 1) {
+          Tienes <strong class="app-tabular">{{ cart.totalItems() }}</strong>
+          {{ cart.totalItems() === 1 ? 'producto' : 'productos' }} de 1 emprendimiento.
+        } @else {
+          Tienes <strong class="app-tabular">{{ cart.totalItems() }}</strong> productos de
+          <strong class="app-tabular">{{ cart.gruposPorTienda().length }}</strong> emprendimientos. Se generará un pedido independiente por cada tienda.
+        }
+      </p>
+
+      @if (errorServidor(); as err) {
+        <div class="cart-error" role="alert">
+          <ion-icon name="information-circle-outline" aria-hidden="true"></ion-icon>
+          <span>{{ err }}</span>
+        </div>
+      }
+
+      <div class="store-groups app-enter">
+        @for (grupo of cart.gruposPorTienda(); track grupo.emprendimientoId) {
+          <section class="app-card store-card" [attr.aria-label]="'Productos de ' + grupo.emprendimientoNombre">
+            <header class="store-card__head">
+              <ion-icon name="storefront-outline" aria-hidden="true"></ion-icon>
+              <h2 class="store-card__title">{{ grupo.emprendimientoNombre }}</h2>
+            </header>
+
+            <div class="cart-items">
+              @for (item of grupo.items; track item.presentacionId) {
+                @let resolvedImg = item.imagenUrl | mediaUrl;
+                <article class="cart-item">
+                  <div class="cart-item__thumb">
+                    @if (resolvedImg && !failedImages()[item.presentacionId]) {
+                      <img
+                        [src]="resolvedImg"
+                        [alt]="item.productoNombre"
+                        loading="lazy"
+                        (error)="markImageFailed(item.presentacionId)"
+                      />
+                    } @else {
+                      <div class="app-media-placeholder">
+                        <ion-icon name="image-outline" aria-hidden="true"></ion-icon>
+                      </div>
+                    }
+                  </div>
+
+                  <div class="cart-item__body">
+                    <div class="cart-item__top">
+                      <div class="cart-item__titles">
+                        <h3 class="cart-item__name">{{ item.productoNombre }}</h3>
+                        <p class="cart-item__pres">{{ item.presentacionNombre }}</p>
+                      </div>
+                      <button
+                        type="button"
+                        class="cart-item__remove app-pressable"
+                        (click)="cart.removeItem(item.presentacionId)"
+                        [attr.aria-label]="'Quitar ' + item.productoNombre + ' del carrito'"
+                      >
+                        <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
+                      </button>
+                    </div>
+
+                    <div class="cart-item__bottom">
+                      <div>
+                        <span
+                          class="cart-item__price app-tabular"
+                          [class.cart-item__price--quote]="item.requiereCotizacion || item.precioUnitario === null"
+                        >
+                          {{ formatItemPrice(item) }}
+                        </span>
+                        <span class="cart-item__unit app-tabular">{{ formatUnitPrice(item) }}</span>
+                      </div>
+
+                      <div class="qty-pill" [attr.aria-label]="'Cantidad de ' + item.productoNombre">
+                        <button
+                          type="button"
+                          class="qty-pill__btn app-pressable"
+                          (click)="cart.decrement(item.presentacionId)"
+                          [attr.aria-label]="'Disminuir cantidad de ' + item.productoNombre"
+                        >
+                          <ion-icon name="remove-outline" aria-hidden="true"></ion-icon>
+                        </button>
+                        <span class="qty-pill__val app-tabular">{{ item.cantidad }}</span>
+                        <button
+                          type="button"
+                          class="qty-pill__btn app-pressable"
+                          (click)="cart.increment(item.presentacionId)"
+                          [attr.aria-label]="'Aumentar cantidad de ' + item.productoNombre"
+                        >
+                          <ion-icon name="add-outline" aria-hidden="true"></ion-icon>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              }
+            </div>
+
+            <!-- Nota colapsable para el vendedor -->
+            <div class="note-block">
+              <button
+                type="button"
+                class="note-toggle app-pressable"
+                (click)="toggleNota(grupo.emprendimientoId)"
+                [attr.aria-expanded]="isNotaAbierta(grupo)"
+              >
+                <ion-icon name="chatbox-ellipses-outline" aria-hidden="true"></ion-icon>
+                <span>Nota para el vendedor (opcional)</span>
+                <ion-icon
+                  [name]="isNotaAbierta(grupo) ? 'chevron-up-outline' : 'chevron-down-outline'"
+                  class="note-toggle__chev"
+                  aria-hidden="true"
+                ></ion-icon>
+              </button>
+
+              @if (isNotaAbierta(grupo)) {
+                <textarea
+                  class="app-field__control note-textarea"
+                  rows="2"
+                  maxlength="500"
+                  placeholder="Ej. Retiro en la tarde, sin azúcar, o pregunta sobre envío…"
+                  [value]="grupo.notaComprador"
+                  (input)="onNotaInput(grupo.emprendimientoId, $event)"
+                  [attr.aria-label]="'Nota para ' + grupo.emprendimientoNombre"
+                ></textarea>
+              }
+            </div>
+
+            <!-- Subtotal por tienda -->
+            <footer class="store-card__foot">
+              <div class="store-card__subrow">
+                <span class="app-muted">Subtotal referencial</span>
+                <strong class="store-card__subtotal app-tabular">{{ formatSubtotal(grupo) }}</strong>
+              </div>
+              @if (grupo.tieneItemsPorCotizar) {
+                <p class="quote-banner">
+                  <ion-icon name="information-circle-outline" aria-hidden="true"></ion-icon>
+                  <span>Algunos productos son <strong>A cotizar por WhatsApp</strong> con el vendedor.</span>
+                </p>
+              }
+            </footer>
+          </section>
+        }
+      </div>
+
+      <!-- Resumen y botón principal -->
+      <section class="app-card summary-card">
+        <div class="summary-card__row">
+          <span>Total referencial</span>
+          <strong class="summary-card__total app-tabular">{{ formatTotalGlobal() }}</strong>
+        </div>
+        <p class="app-muted summary-card__hint">
+          No pagas dentro de la app. Al generar el pedido te damos el enlace directo de WhatsApp para coordinar pago y entrega.
+        </p>
+
+        <button
+          type="button"
+          class="app-btn app-btn--primary"
+          [disabled]="enviando()"
+          (click)="generarPedidos()"
+        >
+          @if (enviando()) {
+            <ion-spinner name="crescent" aria-hidden="true"></ion-spinner>
+            <span>Generando pedido…</span>
+          } @else if (cart.gruposPorTienda().length === 1) {
+            <span>Generar pedido</span>
+          } @else {
+            <span>Generar {{ cart.gruposPorTienda().length }} pedidos</span>
+          }
+        </button>
+      </section>
+    }
+  </main>
+</ion-content>

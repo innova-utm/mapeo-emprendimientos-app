@@ -49,6 +49,7 @@ export class AuthPage implements OnInit, OnDestroy {
   /** Query params enlazados por withComponentInputBinding */
   readonly modoInicial = input<string | undefined>(undefined, { alias: 'modo' });
   readonly redirect = input<string | undefined>(undefined);
+  readonly returnUrl = input<string | undefined>(undefined);
 
   protected readonly modo = signal<Modo>('login');
   protected readonly paso = signal<1 | 2>(1);
@@ -223,7 +224,7 @@ export class AuthPage implements OnInit, OnDestroy {
   private terminar(): void {
     this.enviando.set(false);
     this.detenerTimer();
-    const destino = this.redirect();
+    const destino = this.returnUrl() ?? this.redirect();
     void this.router.navigateByUrl(destino && destino.startsWith('/') ? destino : '/tabs/perfil', { replaceUrl: true });
   }
 

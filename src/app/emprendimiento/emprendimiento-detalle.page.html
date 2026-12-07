@@ -16,10 +16,13 @@
       <button
         type="button"
         class="icon-action app-pressable"
+        [class.icon-action--fav]="esFavorito()"
+        [disabled]="togglingFav()"
         (click)="toggleFavorito()"
-        aria-label="Guardar en favoritos"
+        [attr.aria-label]="esFavorito() ? 'Quitar de favoritos' : 'Guardar en favoritos'"
+        [attr.aria-pressed]="esFavorito()"
       >
-        <ion-icon name="heart-outline" aria-hidden="true"></ion-icon>
+        <ion-icon [name]="esFavorito() ? 'heart' : 'heart-outline'" aria-hidden="true"></ion-icon>
       </button>
       <button
         type="button"
