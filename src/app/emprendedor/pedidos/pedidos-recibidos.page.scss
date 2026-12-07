@@ -1,0 +1,104 @@
+.inbox-header {
+  border-bottom: 1px solid var(--app-border);
+  background: var(--app-bg);
+}
+
+.inbox-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.order-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--app-ink);
+}
+
+.order-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.order-card__code {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--app-muted);
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.status-badge--nuevo { background: rgba(232, 93, 63, 0.12); color: #b8432a; }
+.status-badge--confirmado { background: rgba(217, 119, 6, 0.12); color: #92400e; }
+.status-badge--preparando { background: rgba(217, 119, 6, 0.18); color: #92400e; }
+.status-badge--entregado { background: rgba(22, 163, 74, 0.12); color: #15803d; }
+.status-badge--cancelado { background: rgba(220, 38, 38, 0.1); color: var(--app-danger); }
+
+.order-card__buyer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.order-card__buyer ion-icon:first-child {
+  font-size: 18px;
+  color: var(--ion-color-primary);
+  flex: none;
+}
+
+.order-card__name {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  line-height: 1.25;
+}
+
+.order-card__chev {
+  font-size: 18px;
+  color: var(--app-muted);
+  flex: none;
+}
+
+.order-card__meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.order-card__total {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--app-ink);
+}
+
+.order-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 8px;
+  border-top: 1px solid var(--app-border);
+  font-size: 12px;
+}
+
+.received-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+  color: var(--app-success);
+}
+.received-pill ion-icon {
+  font-size: 15px;
+}

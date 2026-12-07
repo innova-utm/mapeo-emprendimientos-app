@@ -28,6 +28,38 @@ export const routes: Routes = [
       import('./emprendedor/mi-tienda/mi-tienda.page').then((m) => m.MiTiendaPage),
   },
   {
+    path: 'emprendedor/productos',
+    canActivate: [authGuard, emprendedorGuard],
+    loadComponent: () =>
+      import('./emprendedor/productos/mis-productos.page').then((m) => m.MisProductosPage),
+  },
+  {
+    path: 'emprendedor/productos/nuevo',
+    canActivate: [authGuard, emprendedorGuard],
+    loadComponent: () =>
+      import('./emprendedor/productos/producto-editor.page').then((m) => m.ProductoEditorPage),
+  },
+  {
+    path: 'emprendedor/productos/:productoId',
+    canActivate: [authGuard, emprendedorGuard],
+    loadComponent: () =>
+      import('./emprendedor/productos/producto-editor.page').then((m) => m.ProductoEditorPage),
+  },
+  {
+    path: 'emprendedor/pedidos',
+    canActivate: [authGuard, emprendedorGuard],
+    loadComponent: () =>
+      import('./emprendedor/pedidos/pedidos-recibidos.page').then((m) => m.PedidosRecibidosPage),
+  },
+  {
+    path: 'emprendedor/pedidos/:pedidoId',
+    canActivate: [authGuard, emprendedorGuard],
+    loadComponent: () =>
+      import('./emprendedor/pedidos/pedido-recibido-detalle.page').then(
+        (m) => m.PedidoRecibidoDetallePage,
+      ),
+  },
+  {
     path: 'perfil/pedidos',
     canActivate: [authGuard],
     loadComponent: () =>

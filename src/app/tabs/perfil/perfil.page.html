@@ -70,16 +70,22 @@
             </span>
             <ion-icon name="chevron-forward" aria-hidden="true"></ion-icon>
           </a>
-          <button type="button" class="app-row" disabled aria-disabled="true">
-            <ion-icon name="cube-outline" aria-hidden="true"></ion-icon>
-            <span class="app-row__text">Mis productos</span>
-            <span class="app-badge app-badge--soon">Próximamente</span>
-          </button>
-          <button type="button" class="app-row" disabled aria-disabled="true">
-            <ion-icon name="receipt-outline" aria-hidden="true"></ion-icon>
-            <span class="app-row__text">Pedidos recibidos</span>
-            <span class="app-badge app-badge--soon">Próximamente</span>
-          </button>
+          <a class="app-row app-pressable" routerLink="/emprendedor/productos">
+            <ion-icon name="cube-outline" aria-hidden="true" style="color: var(--ion-color-primary)"></ion-icon>
+            <span class="app-row__text">
+              Mis productos
+              <span class="app-row__sub">Catálogo, presentaciones y fotos</span>
+            </span>
+            <ion-icon name="chevron-forward" aria-hidden="true"></ion-icon>
+          </a>
+          <a class="app-row app-pressable" routerLink="/emprendedor/pedidos">
+            <ion-icon name="receipt-outline" aria-hidden="true" style="color: var(--ion-color-primary)"></ion-icon>
+            <span class="app-row__text">
+              Pedidos recibidos
+              <span class="app-row__sub">Confirmar, preparar y entregar</span>
+            </span>
+            <ion-icon name="chevron-forward" aria-hidden="true"></ion-icon>
+          </a>
         </section>
       }
 

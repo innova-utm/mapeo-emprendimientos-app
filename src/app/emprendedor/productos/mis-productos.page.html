@@ -1,0 +1,205 @@
+<ion-header [translucent]="false" class="cat-header">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/perfil" text=""></ion-back-button>
+    </ion-buttons>
+    <ion-title>Mis productos</ion-title>
+    <ion-buttons slot="end">
+      <a class="new-top-btn app-pressable" routerLink="/emprendedor/productos/nuevo">
+        <ion-icon name="add-outline" aria-hidden="true"></ion-icon>
+        <span>Nuevo</span>
+      </a>
+    </ion-buttons>
+  </ion-toolbar>
+
+  <div class="search-wrap">
+    <div class="search-box">
+      <ion-icon name="search-outline" aria-hidden="true"></ion-icon>
+      <input
+        type="search"
+        class="search-input"
+        placeholder="Buscar por nombre o categoría…"
+        aria-label="Buscar en mis productos"
+        [value]="busqueda()"
+        (input)="onBusquedaInput($event)"
+      />
+      @if (busqueda()) {
+        <button
+          type="button"
+          class="search-clear"
+          aria-label="Limpiar búsqueda"
+          (click)="busqueda.set('')"
+        >
+          <ion-icon name="close-circle-outline" aria-hidden="true"></ion-icon>
+        </button>
+      }
+    </div>
+  </div>
+
+  <div class="app-chips-rail" role="tablist" aria-label="Filtrar por estado">
+    <button
+      type="button"
+      class="app-chip"
+      role="tab"
+      [class.app-chip--active]="filtro() === 'todos'"
+      [attr.aria-selected]="filtro() === 'todos'"
+      (click)="filtro.set('todos')"
+    >
+      <span>Todos</span>
+      <span class="chip-count app-tabular">{{ productos().length }}</span>
+    </button>
+    <button
+      type="button"
+      class="app-chip"
+      role="tab"
+      [class.app-chip--active]="filtro() === 'activo'"
+      [attr.aria-selected]="filtro() === 'activo'"
+      (click)="filtro.set('activo')"
+    >
+      <span>Activos</span>
+      <span class="chip-count app-tabular">{{ totalActivos() }}</span>
+    </button>
+    <button
+      type="button"
+      class="app-chip"
+      role="tab"
+      [class.app-chip--active]="filtro() === 'inactivo'"
+      [attr.aria-selected]="filtro() === 'inactivo'"
+      (click)="filtro.set('inactivo')"
+    >
+      <span>Inactivos</span>
+      <span class="chip-count app-tabular">{{ totalInactivos() }}</span>
+    </button>
+  </div>
+</ion-header>
+
+<ion-content>
+  <ion-refresher slot="fixed" (ionRefresh)="refrescar($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <main class="app-screen app-enter">
+    @if (loading()) {
+      <div class="prod-list" aria-busy="true" aria-label="Cargando tus productos">
+        @for (s of skeletons; track s) {
+          <article class="app-card prod-card">
+            <div class="prod-card__top">
+              <div class="prod-thumb">
+                <ion-skeleton-text animated style="width: 100%; height: 100%; margin: 0"></ion-skeleton-text>
+              </div>
+              <div class="prod-info">
+                <ion-skeleton-text animated style="width: 72%; height: 16px"></ion-skeleton-text>
+                <ion-skeleton-text animated style="width: 45%; height: 13px; margin-top: 8px"></ion-skeleton-text>
+                <ion-skeleton-text animated style="width: 35%; height: 15px; margin-top: 10px"></ion-skeleton-text>
+              </div>
+            </div>
+          </article>
+        }
+      </div>
+    } @else if (error()) {
+      <section class="app-empty-state">
+        <ion-icon name="cube-outline" aria-hidden="true"></ion-icon>
+        <h2>No pudimos cargar tu catálogo</h2>
+        <p>Revisa tu conexión e inténtalo de nuevo.</p>
+        <button type="button" class="app-btn app-btn--primary" (click)="cargar()">Reintentar</button>
+      </section>
+    } @else if (productos().length === 0) {
+      <section class="app-empty-state">
+        <ion-icon name="cube-outline" aria-hidden="true"></ion-icon>
+        <h2>Aún no tienes productos</h2>
+        <p>Publica tu primer producto con fotos y presentaciones para empezar a recibir pedidos.</p>
+        <a class="app-btn app-btn--primary" routerLink="/emprendedor/productos/nuevo">
+          <ion-icon name="add-outline" aria-hidden="true"></ion-icon>
+          <span>Nuevo producto</span>
+        </a>
+      </section>
+    } @else if (productosFiltrados().length === 0) {
+      <section class="app-empty-state">
+        <ion-icon name="search-outline" aria-hidden="true"></ion-icon>
+        <h2>Sin resultados</h2>
+        <p>No encontramos productos que coincidan con tu búsqueda o filtro actual.</p>
+        <button type="button" class="app-btn app-btn--ghost" (click)="limpiarFiltros()">
+          Limpiar filtros
+        </button>
+      </section>
+    } @else {
+      <div class="prod-list">
+        @for (p of productosFiltrados(); track p.id) {
+          @let precio = precioProducto(p);
+          @let foto = fotoPrincipal(p) | mediaUrl;
+          <article class="app-card prod-card" [class.prod-card--inactive]="p.estado === 'inactivo'">
+            <a
+              class="prod-card__top app-pressable"
+              [routerLink]="['/emprendedor/productos', p.id]"
+            >
+              <div class="prod-thumb">
+                @if (foto) {
+                  <img [src]="foto" [alt]="p.nombre" loading="lazy" />
+                } @else {
+                  <div class="app-media-placeholder">
+                    <ion-icon name="cube-outline" aria-hidden="true"></ion-icon>
+                  </div>
+                }
+              </div>
+
+              <div class="prod-info">
+                <div class="prod-head">
+                  <h2 class="prod-name">{{ p.nombre }}</h2>
+                  <span
+                    class="status-pill"
+                    [class.status-pill--active]="p.estado === 'activo'"
+                    [class.status-pill--inactive]="p.estado === 'inactivo'"
+                  >
+                    {{ p.estado === 'activo' ? 'Activo' : 'Inactivo' }}
+                  </span>
+                </div>
+                <p class="prod-cat app-muted">{{ p.categoria.nombre }}</p>
+                <p
+                  class="prod-price app-tabular"
+                  [class.prod-price--quote]="precio.isQuote"
+                >
+                  {{ precio.label }}
+                </p>
+              </div>
+            </a>
+
+            <div class="prod-actions">
+              <a
+                class="action-btn app-pressable"
+                [routerLink]="['/emprendedor/productos', p.id]"
+              >
+                <ion-icon name="create-outline" aria-hidden="true"></ion-icon>
+                <span>Editar</span>
+              </a>
+
+              <button
+                type="button"
+                class="action-btn app-pressable"
+                [disabled]="accionEnCursoId() === p.id"
+                (click)="alternarEstado(p)"
+              >
+                <ion-icon
+                  [name]="p.estado === 'activo' ? 'pause-circle-outline' : 'play-circle-outline'"
+                  aria-hidden="true"
+                ></ion-icon>
+                <span>{{ p.estado === 'activo' ? 'Pausar' : 'Activar' }}</span>
+              </button>
+
+              @if (p.estado === 'activo') {
+                <button
+                  type="button"
+                  class="action-btn action-btn--danger app-pressable"
+                  [disabled]="accionEnCursoId() === p.id"
+                  (click)="confirmarEliminar(p)"
+                >
+                  <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
+                  <span>Eliminar</span>
+                </button>
+              }
+            </div>
+          </article>
+        }
+      </div>
+    }
+  </main>
+</ion-content>

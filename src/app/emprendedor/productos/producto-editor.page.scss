@@ -1,0 +1,254 @@
+.editor-header {
+  border-bottom: 1px solid var(--app-border);
+}
+
+.editor-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.section-title {
+  font-size: 17px;
+  line-height: 1.25;
+}
+
+.section-sub {
+  margin: 4px 0 14px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.section-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.section-head .section-sub {
+  margin-bottom: 12px;
+}
+
+.inline-add-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(232, 93, 63, 0.35);
+  background: rgba(232, 93, 63, 0.08);
+  color: var(--ion-color-primary);
+  font: 600 13px/1 var(--app-font-body);
+}
+.inline-add-btn ion-icon {
+  font-size: 17px;
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  border-radius: 12px;
+  background: #fcfbf9;
+  border: 1px solid var(--app-border);
+}
+.toggle-row__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 14px;
+}
+.toggle-row__text span {
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.mini-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 18px 12px 6px;
+}
+.mini-empty ion-icon {
+  font-size: 32px;
+  color: var(--app-muted);
+}
+.mini-empty p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--app-muted);
+  max-width: 260px;
+}
+
+.pres-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pres-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #fcfbf9;
+  border: 1px solid var(--app-border);
+}
+
+.pres-item__info {
+  min-width: 0;
+  flex: 1;
+}
+
+.pres-item__name {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.pres-item__desc {
+  margin: 2px 0 0;
+  font-size: 12px;
+}
+
+.pres-item__price {
+  margin: 6px 0 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--app-ink);
+}
+.pres-item__price--quote {
+  font-size: 12px;
+  font-weight: 600;
+  color: #b8432a;
+}
+
+.pres-item__actions {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--app-border);
+  background: var(--app-surface);
+  color: var(--app-ink);
+}
+.icon-btn ion-icon {
+  font-size: 18px;
+}
+.icon-btn--danger {
+  color: var(--app-danger);
+  border-color: rgba(220, 38, 38, 0.25);
+}
+
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.photo-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.photo-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #f3f1ec;
+  border: 1px solid var(--app-border);
+}
+.photo-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.cover-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(24, 24, 27, 0.82);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+.cover-badge ion-icon {
+  font-size: 12px;
+  color: var(--app-star);
+}
+
+.photo-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.photo-btn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 8px;
+  border-radius: 10px;
+  border: 1px solid var(--app-border);
+  background: #fcfbf9;
+  color: var(--app-ink);
+  font: 600 12px/1 var(--app-font-body);
+}
+.photo-btn--danger {
+  color: var(--app-danger);
+  border-color: rgba(220, 38, 38, 0.22);
+}
+
+.sheet-body {
+  padding-top: 20px;
+}
+
+.sheet-title {
+  font-size: 20px;
+  margin-bottom: 14px;
+}
+
+.quote-note {
+  margin: 0 0 14px;
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(232, 93, 63, 0.08);
+  color: #9a3412;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.sheet-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+}

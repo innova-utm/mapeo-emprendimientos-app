@@ -1,0 +1,392 @@
+<ion-header [translucent]="false" class="editor-header">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/emprendedor/productos" text=""></ion-back-button>
+    </ion-buttons>
+    <ion-title>{{ esNuevo() ? 'Nuevo producto' : 'Editar producto' }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <main class="app-screen app-enter">
+    @if (loading()) {
+      <section class="app-card" aria-busy="true" aria-label="Cargando producto">
+        <ion-skeleton-text animated style="width: 55%; height: 18px"></ion-skeleton-text>
+        <ion-skeleton-text animated style="width: 100%; height: 48px; margin-top: 14px"></ion-skeleton-text>
+        <ion-skeleton-text animated style="width: 100%; height: 48px; margin-top: 12px"></ion-skeleton-text>
+        <ion-skeleton-text animated style="width: 100%; height: 88px; margin-top: 12px"></ion-skeleton-text>
+      </section>
+    } @else if (notFound()) {
+      <section class="app-empty-state">
+        <ion-icon name="pricetag-outline" aria-hidden="true"></ion-icon>
+        <h2>No encontramos este producto</h2>
+        <p>Es posible que ya no pertenezca a tu catálogo o que el enlace no sea válido.</p>
+      </section>
+    } @else {
+      <div class="editor-stack">
+        <!-- Datos básicos -->
+        <section class="app-card">
+          <h2 class="section-title">Datos del producto</h2>
+          <p class="app-muted section-sub">
+            {{
+              esNuevo()
+                ? 'Completa los datos básicos primero; luego podrás agregar presentaciones y fotos.'
+                : 'Actualiza el nombre, categoría, descripción o visibilidad en tu tienda.'
+            }}
+          </p>
+
+          @if (errorProducto()) {
+            <div class="app-alert-error" role="alert">{{ errorProducto() }}</div>
+          }
+
+          <form (submit)="$event.preventDefault(); guardarProducto()" novalidate>
+            <label class="app-field">
+              <span class="app-field__label">Nombre del producto *</span>
+              <input
+                type="text"
+                class="app-field__control"
+                maxlength="150"
+                placeholder="Ej. Café tostado de altura"
+                [value]="nombre()"
+                [attr.aria-invalid]="!!nombreError()"
+                (input)="nombre.set(onInputValue($event))"
+                (blur)="marcarTocado('nombre')"
+              />
+              @if (nombreError()) {
+                <p class="app-field__error">{{ nombreError() }}</p>
+              }
+            </label>
+
+            <label class="app-field">
+              <span class="app-field__label">Categoría *</span>
+              <select
+                class="app-field__control app-field__select"
+                [value]="categoriaId()"
+                [attr.aria-invalid]="!!categoriaError()"
+                (change)="categoriaId.set(onInputValue($event)); marcarTocado('categoriaId')"
+                (blur)="marcarTocado('categoriaId')"
+              >
+                <option value="">Selecciona una categoría…</option>
+                @for (cat of categorias(); track cat.id) {
+                  <option [value]="cat.id" [selected]="cat.id === categoriaId()">
+                    {{ cat.nombre }}
+                  </option>
+                }
+              </select>
+              @if (categoriaError()) {
+                <p class="app-field__error">{{ categoriaError() }}</p>
+              }
+            </label>
+
+            <label class="app-field">
+              <span class="app-field__label">Descripción (opcional)</span>
+              <textarea
+                class="app-field__control app-field__textarea"
+                placeholder="Cuéntales a tus clientes qué hace especial este producto…"
+                [value]="descripcion()"
+                (input)="descripcion.set(onInputValue($event))"
+              ></textarea>
+            </label>
+
+            @if (!esNuevo()) {
+              <div class="toggle-row">
+                <div class="toggle-row__text">
+                  <strong>Visible en tu tienda</strong>
+                  <span class="app-muted">
+                    {{
+                      estado() === 'activo'
+                        ? 'Los compradores pueden verlo y pedirlo.'
+                        : 'Oculto temporalmente del catálogo público.'
+                    }}
+                  </span>
+                </div>
+                <ion-toggle
+                  [checked]="estado() === 'activo'"
+                  aria-label="Producto activo en tu tienda"
+                  (ionChange)="onEstadoToggle($event)"
+                ></ion-toggle>
+              </div>
+            }
+
+            <button
+              type="submit"
+              class="app-btn app-btn--primary"
+              [disabled]="guardandoProducto()"
+            >
+              @if (guardandoProducto()) {
+                <ion-spinner name="crescent"></ion-spinner>
+              }
+              <span>{{ esNuevo() ? 'Crear producto' : 'Guardar cambios' }}</span>
+            </button>
+          </form>
+        </section>
+
+        @if (!esNuevo()) {
+          <!-- Presentaciones -->
+          <section class="app-card">
+            <div class="section-head">
+              <div>
+                <h2 class="section-title">Presentaciones</h2>
+                <p class="app-muted section-sub">
+                  Tamaños, pesos o formatos disponibles para pedir.
+                </p>
+              </div>
+              <button
+                type="button"
+                class="inline-add-btn app-pressable"
+                (click)="abrirNuevaPresentacion()"
+              >
+                <ion-icon name="add-outline" aria-hidden="true"></ion-icon>
+                <span>Agregar</span>
+              </button>
+            </div>
+
+            @if (presentacionesActivas().length === 0) {
+              <div class="mini-empty">
+                <ion-icon name="pricetag-outline" aria-hidden="true"></ion-icon>
+                <p>Agrega al menos una presentación (con precio o a cotizar) para recibir pedidos.</p>
+                <button
+                  type="button"
+                  class="app-btn app-btn--ghost"
+                  (click)="abrirNuevaPresentacion()"
+                >
+                  Agregar presentación
+                </button>
+              </div>
+            } @else {
+              <div class="pres-list">
+                @for (pres of presentacionesActivas(); track pres.id) {
+                  <div class="pres-item">
+                    <div class="pres-item__info">
+                      <p class="pres-item__name">{{ pres.nombre }}</p>
+                      @if (pres.descripcion) {
+                        <p class="pres-item__desc app-muted">{{ pres.descripcion }}</p>
+                      }
+                      <p
+                        class="pres-item__price app-tabular"
+                        [class.pres-item__price--quote]="pres.requiereCotizacion"
+                      >
+                        {{ precioPresentacion(pres) }}
+                      </p>
+                    </div>
+                    <div class="pres-item__actions">
+                      <button
+                        type="button"
+                        class="icon-btn app-pressable"
+                        aria-label="Editar presentación"
+                        (click)="abrirEditarPresentacion(pres)"
+                      >
+                        <ion-icon name="create-outline" aria-hidden="true"></ion-icon>
+                      </button>
+                      <button
+                        type="button"
+                        class="icon-btn icon-btn--danger app-pressable"
+                        aria-label="Eliminar presentación"
+                        (click)="confirmarEliminarPresentacion(pres)"
+                      >
+                        <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
+                      </button>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </section>
+
+          <!-- Galería 1:1 -->
+          <section class="app-card">
+            <div class="section-head">
+              <div>
+                <h2 class="section-title">Fotos del producto</h2>
+                <p class="app-muted section-sub">
+                  Formato cuadrado (JPG, PNG o WebP, máx. 5 MB).
+                </p>
+              </div>
+              <button
+                type="button"
+                class="inline-add-btn app-pressable"
+                [disabled]="subiendoFoto()"
+                (click)="agregarFoto()"
+              >
+                @if (subiendoFoto()) {
+                  <ion-spinner name="crescent"></ion-spinner>
+                } @else {
+                  <ion-icon name="camera-outline" aria-hidden="true"></ion-icon>
+                }
+                <span>Agregar foto</span>
+              </button>
+            </div>
+
+            @if (imagenes().length === 0) {
+              <div class="mini-empty">
+                <ion-icon name="images-outline" aria-hidden="true"></ion-icon>
+                <p>Todavía no subes fotos. Una buena imagen ayuda a vender más.</p>
+                <button
+                  type="button"
+                  class="app-btn app-btn--ghost"
+                  [disabled]="subiendoFoto()"
+                  (click)="agregarFoto()"
+                >
+                  Subir primera foto
+                </button>
+              </div>
+            } @else {
+              <div class="photo-grid">
+                @for (img of imagenes(); track img.id) {
+                  @let url = img.url | mediaUrl;
+                  <div class="photo-card">
+                    <div class="photo-frame">
+                      @if (url) {
+                        <img [src]="url" alt="Foto del producto" loading="lazy" />
+                      }
+                      @if (img.esPrincipal) {
+                        <span class="cover-badge">
+                          <ion-icon name="star" aria-hidden="true"></ion-icon>
+                          Portada
+                        </span>
+                      }
+                    </div>
+                    <div class="photo-actions">
+                      @if (!img.esPrincipal) {
+                        <button
+                          type="button"
+                          class="photo-btn app-pressable"
+                          [disabled]="fotoEnCursoId() === img.id"
+                          (click)="marcarPortada(img)"
+                        >
+                          <ion-icon name="star-outline" aria-hidden="true"></ion-icon>
+                          <span>Portada</span>
+                        </button>
+                      }
+                      <button
+                        type="button"
+                        class="photo-btn photo-btn--danger app-pressable"
+                        [disabled]="fotoEnCursoId() === img.id"
+                        (click)="confirmarEliminarFoto(img)"
+                      >
+                        <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
+                        <span>Eliminar</span>
+                      </button>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </section>
+        }
+      </div>
+    }
+  </main>
+
+  <!-- Modal bottom sheet de Presentación -->
+  <ion-modal
+    class="app-sheet"
+    [isOpen]="modalPresOpen()"
+    [breakpoints]="[0, 0.8, 0.95]"
+    [initialBreakpoint]="0.82"
+    (didDismiss)="cerrarModalPresentacion()"
+  >
+    <ng-template>
+      <div class="app-screen sheet-body">
+        <h2 class="sheet-title">
+          {{ editandoPresId() ? 'Editar presentación' : 'Nueva presentación' }}
+        </h2>
+
+        @if (errorPres()) {
+          <div class="app-alert-error" role="alert">{{ errorPres() }}</div>
+        }
+
+        <form (submit)="$event.preventDefault(); guardarPresentacion()" novalidate>
+          <label class="app-field">
+            <span class="app-field__label">Nombre *</span>
+            <input
+              type="text"
+              class="app-field__control"
+              maxlength="100"
+              placeholder="Ej. Bolsa 250 g, Caja x 6, Talla M"
+              [value]="presNombre()"
+              [attr.aria-invalid]="!!presNombreError()"
+              (input)="presNombre.set(onInputValue($event))"
+              (blur)="marcarPresTocado('nombre')"
+            />
+            @if (presNombreError()) {
+              <p class="app-field__error">{{ presNombreError() }}</p>
+            }
+          </label>
+
+          <label class="app-field">
+            <span class="app-field__label">Detalle adicional (opcional)</span>
+            <input
+              type="text"
+              class="app-field__control"
+              placeholder="Ej. Molido fino, sabor chocolate"
+              [value]="presDescripcion()"
+              (input)="presDescripcion.set(onInputValue($event))"
+            />
+          </label>
+
+          <div class="toggle-row">
+            <div class="toggle-row__text">
+              <strong>A cotizar por WhatsApp</strong>
+              <span class="app-muted">
+                Actívalo si el precio varía según el pedido o diseño.
+              </span>
+            </div>
+            <ion-toggle
+              [checked]="presRequiereCotizacion()"
+              aria-label="A cotizar por WhatsApp"
+              (ionChange)="onCotizacionToggle($event)"
+            ></ion-toggle>
+          </div>
+
+          @if (!presRequiereCotizacion()) {
+            <label class="app-field">
+              <span class="app-field__label">Precio (USD) *</span>
+              <input
+                type="number"
+                inputmode="decimal"
+                step="0.01"
+                min="0.01"
+                class="app-field__control app-tabular"
+                placeholder="Ej. 5.50"
+                [value]="presPrecio()"
+                [attr.aria-invalid]="!!presPrecioError()"
+                (input)="presPrecio.set(onInputValue($event))"
+                (blur)="marcarPresTocado('precio')"
+              />
+              @if (presPrecioError()) {
+                <p class="app-field__error">{{ presPrecioError() }}</p>
+              } @else {
+                <p class="app-field__hint">Ingresa un precio numérico mayor a $0.00.</p>
+              }
+            </label>
+          } @else {
+            <p class="quote-note">
+              Esta presentación aparecerá como <strong>"A cotizar por WhatsApp"</strong> y no requiere precio fijo.
+            </p>
+          }
+
+          <div class="sheet-actions">
+            <button
+              type="submit"
+              class="app-btn app-btn--primary"
+              [disabled]="guardandoPres()"
+            >
+              @if (guardandoPres()) {
+                <ion-spinner name="crescent"></ion-spinner>
+              }
+              <span>{{ editandoPresId() ? 'Guardar cambios' : 'Guardar presentación' }}</span>
+            </button>
+            <button
+              type="button"
+              class="app-btn app-btn--ghost"
+              (click)="cerrarModalPresentacion()"
+            >
+              Cancelar
+            </button>
+          </div>
+        </form>
+      </div>
+    </ng-template>
+  </ion-modal>
+</ion-content>

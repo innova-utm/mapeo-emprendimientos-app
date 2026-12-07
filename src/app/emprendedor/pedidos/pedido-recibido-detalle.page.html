@@ -1,0 +1,156 @@
+<ion-header [translucent]="false" class="det-header">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/emprendedor/pedidos" text=""></ion-back-button>
+    </ion-buttons>
+    <ion-title>Detalle del pedido</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <main class="app-screen app-enter">
+    @if (loading()) {
+      <div class="det-stack" aria-busy="true" aria-label="Cargando detalle del pedido">
+        <section class="app-card">
+          <ion-skeleton-text animated style="width: 40%; height: 15px"></ion-skeleton-text>
+          <ion-skeleton-text animated style="width: 70%; height: 22px; margin-top: 10px"></ion-skeleton-text>
+          <ion-skeleton-text animated style="width: 50%; height: 14px; margin-top: 8px"></ion-skeleton-text>
+        </section>
+        <section class="app-card">
+          <ion-skeleton-text animated style="width: 85%; height: 16px"></ion-skeleton-text>
+          <ion-skeleton-text animated style="width: 65%; height: 14px; margin-top: 10px"></ion-skeleton-text>
+        </section>
+      </div>
+    } @else if (error() || !pedido()) {
+      <section class="app-empty-state">
+        <ion-icon name="receipt-outline" aria-hidden="true"></ion-icon>
+        <h2>No pudimos cargar el pedido</h2>
+        <p>Revisa tu conexión o vuelve a intentarlo en unos segundos.</p>
+        <button type="button" class="app-btn app-btn--primary" (click)="cargarPedido()">Reintentar</button>
+      </section>
+    } @else {
+      @let ped = pedido()!;
+      <div class="det-stack">
+        <!-- Cabecera y datos del comprador -->
+        <section class="app-card">
+          <div class="head-top">
+            <span class="head-code app-tabular">{{ ped.codigoPedido }}</span>
+            <span class="status-badge" [class]="'status-badge status-badge--' + ped.estado">
+              {{ labelEstado(ped.estado) }}
+            </span>
+          </div>
+
+          <div class="buyer-box">
+            <div class="buyer-row">
+              <ion-icon name="person-outline" aria-hidden="true"></ion-icon>
+              <h1 class="buyer-name">{{ ped.comprador?.nombre || 'Cliente' }}</h1>
+            </div>
+            @if (ped.comprador?.telefono) {
+              <p class="buyer-phone app-muted app-tabular">
+                <ion-icon name="call-outline" aria-hidden="true"></ion-icon>
+                <span>{{ ped.comprador?.telefono }}</span>
+              </p>
+            }
+          </div>
+
+          <p class="head-date app-muted app-tabular">Recibido el {{ fechaEc(ped.fechaCreacion) }}</p>
+
+          @if (ped.compradorConfirmoRecepcion) {
+            <div class="confirmed-banner">
+              <ion-icon name="checkmark-circle" aria-hidden="true"></ion-icon>
+              <span>
+                El comprador confirmó la recepción
+                @if (ped.fechaConfirmacionComprador) {
+                  el <strong class="app-tabular">{{ fechaEc(ped.fechaConfirmacionComprador) }}</strong>
+                }
+              </span>
+            </div>
+          }
+        </section>
+
+        <!-- Nota del comprador -->
+        @if (ped.notaComprador) {
+          <section class="app-card">
+            <h2 class="note-title">Nota del comprador</h2>
+            <p class="note-text">{{ ped.notaComprador }}</p>
+          </section>
+        }
+
+        <!-- Ítems snapshot -->
+        <section class="app-card app-card--flush">
+          @for (det of ped.detalles; track det.id) {
+            <div class="snap-row">
+              <div class="snap-row__info">
+                <span class="snap-row__qty app-tabular">{{ det.cantidad }}×</span>
+                <div class="snap-row__text">
+                  <p class="snap-row__name">{{ det.nombreProducto }}</p>
+                  <p class="snap-row__pres">
+                    {{ det.nombrePresentacion }} · <span class="app-tabular">{{ formatDetalleUnitario(det) }}</span>
+                  </p>
+                </div>
+              </div>
+              <span
+                class="snap-row__price app-tabular"
+                [class.snap-row__price--quote]="det.requiereCotizacion"
+              >
+                {{ formatDetallePrecio(det) }}
+              </span>
+            </div>
+          }
+
+          <div class="snap-total">
+            <span>Total referencial</span>
+            <strong class="app-tabular">{{ formatTotal(ped) }}</strong>
+          </div>
+        </section>
+
+        <!-- Contacto WhatsApp comprador -->
+        @if (whatsappUrl(); as wa) {
+          <a
+            class="app-btn app-btn--whatsapp app-pressable"
+            [href]="wa"
+            target="_blank"
+            rel="noopener"
+          >
+            <ion-icon name="logo-whatsapp" aria-hidden="true"></ion-icon>
+            <span>Contactar comprador por WhatsApp</span>
+          </a>
+        }
+
+        <!-- Acciones de estado -->
+        <section class="app-card actions-card">
+          <h2 class="actions-title">Gestión del pedido</h2>
+
+          @if (accionesValidas().length > 0) {
+            <p class="app-muted actions-hint">
+              Actualiza el estado conforme avanzas para mantener informado al comprador.
+            </p>
+            @for (accion of accionesValidas(); track accion.destino) {
+              <button
+                type="button"
+                [class]="accion.cssClass"
+                [disabled]="actualizando() !== null"
+                (click)="ejecutarAccion(accion)"
+              >
+                @if (actualizando() === accion.destino) {
+                  <ion-spinner name="crescent"></ion-spinner>
+                } @else {
+                  <ion-icon [name]="accion.icono" aria-hidden="true"></ion-icon>
+                }
+                <span>{{ accion.label }}</span>
+              </button>
+            }
+          } @else {
+            <p class="terminal-note app-muted">
+              {{
+                ped.estado === 'entregado'
+                  ? 'Este pedido ya fue marcado como entregado. No requiere más acciones.'
+                  : 'Este pedido fue cancelado y ya no admite cambios de estado.'
+              }}
+            </p>
+          }
+        </section>
+      </div>
+    }
+  </main>
+</ion-content>
