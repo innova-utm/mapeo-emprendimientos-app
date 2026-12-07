@@ -1,0 +1,514 @@
+<ion-header [translucent]="false">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/perfil" text=""></ion-back-button>
+    </ion-buttons>
+    <ion-title>Mi Emprendimiento</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <ion-refresher slot="fixed" (ionRefresh)="cargarTienda($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <main class="app-screen app-enter">
+    @if (loading() && !tienda()) {
+      <section class="app-card mt-skeleton" aria-busy="true" aria-label="Cargando tu emprendimiento">
+        <ion-skeleton-text [animated]="true" style="width: 58%; height: 22px; border-radius: 6px"></ion-skeleton-text>
+        <ion-skeleton-text [animated]="true" style="width: 85%; height: 14px; border-radius: 6px; margin-top: 10px"></ion-skeleton-text>
+        <ion-skeleton-text [animated]="true" style="width: 100%; height: 42px; border-radius: 12px; margin-top: 16px"></ion-skeleton-text>
+      </section>
+      <section class="app-card mt-skeleton" style="margin-top: 14px" aria-hidden="true">
+        <ion-skeleton-text [animated]="true" style="width: 100%; height: 48px; border-radius: 12px"></ion-skeleton-text>
+        <ion-skeleton-text [animated]="true" style="width: 100%; height: 48px; border-radius: 12px; margin-top: 12px"></ion-skeleton-text>
+        <ion-skeleton-text [animated]="true" style="width: 100%; height: 90px; border-radius: 12px; margin-top: 12px"></ion-skeleton-text>
+      </section>
+    } @else if (errorCarga() && !tienda()) {
+      <section class="app-empty-state">
+        <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
+        <h2>No pudimos cargar tu tienda</h2>
+        <p>{{ errorCarga() }}</p>
+        <button type="button" class="app-btn app-btn--primary" (click)="cargarTienda()">Reintentar</button>
+      </section>
+    } @else if (tienda(); as emp) {
+      <!-- BANNER DE ESTADO -->
+      @if (esSuspendido()) {
+        <section class="mt-suspended-banner" role="alert">
+          <div class="mt-suspended-banner__head">
+            <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
+            <div style="min-width: 0; flex: 1">
+              <h1 class="mt-suspended-banner__title">{{ emp.nombre }} · Suspendida</h1>
+              <p class="mt-suspended-banner__text">
+                Tu tienda fue suspendida por administración y no aparece al público. Mientras dure la suspensión no puedes reactivarla; escribe a soporte si necesitas revisión.
+              </p>
+            </div>
+          </div>
+          <div class="mt-status-switch mt-status-switch--disabled">
+            <span class="mt-status-switch__label">Visibilidad pública deshabilitada</span>
+            <ion-toggle
+              [checked]="false"
+              [disabled]="true"
+              aria-label="Visibilidad pública deshabilitada por suspensión"
+            ></ion-toggle>
+          </div>
+        </section>
+      } @else {
+        <section class="app-card mt-status-card">
+          <div class="mt-status-card__top">
+            <div style="min-width: 0; flex: 1">
+              <div class="mt-status-pill" [class.mt-status-pill--active]="esActivo()">
+                <span class="mt-status-dot" aria-hidden="true"></span>
+                <span>{{ esActivo() ? 'Tienda activa' : 'Tienda pausada' }}</span>
+              </div>
+              <h1 class="mt-store-name">{{ emp.nombre }}</h1>
+              <p class="mt-store-sub">
+                {{ esActivo() ? 'Visible en Explorar y el Mapa.' : 'Oculta temporalmente para clientes.' }}
+              </p>
+            </div>
+            <ion-toggle
+              [checked]="esActivo()"
+              [disabled]="cambiandoEstado()"
+              (ionChange)="onToggleEstado($event)"
+              aria-label="Activar o pausar visibilidad pública de la tienda"
+            ></ion-toggle>
+          </div>
+
+          @if (esActivo()) {
+            <a class="mt-public-link app-pressable" [routerLink]="['/emprendimiento', emp.slug]">
+              <ion-icon name="open-outline" aria-hidden="true"></ion-icon>
+              <span>Ver mi ficha pública</span>
+            </a>
+          }
+        </section>
+      }
+
+      <!-- SEGMENTO DE SECCIONES -->
+      <div class="mt-segment-wrap">
+        <ion-segment [value]="seccion()" (ionChange)="onSegmentChange($event)" mode="ios">
+          <ion-segment-button value="datos">
+            <ion-label>Datos</ion-label>
+          </ion-segment-button>
+          <ion-segment-button value="galeria">
+            <ion-label>Galería</ion-label>
+          </ion-segment-button>
+          <ion-segment-button value="ubicaciones">
+            <ion-label>Ubicaciones</ion-label>
+          </ion-segment-button>
+          <ion-segment-button value="redes">
+            <ion-label>Redes</ion-label>
+          </ion-segment-button>
+        </ion-segment>
+      </div>
+
+      <!-- TAB 1: DATOS COMERCIALES -->
+      @if (seccion() === 'datos') {
+        <form class="app-card mt-panel app-enter" (submit)="guardarDatos($event)" novalidate>
+          <div class="app-field">
+            <label class="app-field__label" for="mt-nombre">Nombre comercial *</label>
+            <input
+              id="mt-nombre"
+              type="text"
+              class="app-field__control"
+              maxlength="150"
+              [value]="nombre()"
+              (input)="nombre.set($any($event.target).value)"
+              (blur)="marcarTocadoDatos('nombre')"
+              [attr.aria-invalid]="mostrarErrorDatos('nombre') ? 'true' : null"
+              [attr.aria-describedby]="mostrarErrorDatos('nombre') ? 'err-mt-nombre' : null"
+            />
+            @if (mostrarErrorDatos('nombre'); as err) {
+              <p id="err-mt-nombre" class="app-field__error" role="alert">{{ err }}</p>
+            }
+          </div>
+
+          <div class="app-field">
+            <label class="app-field__label" for="mt-categoria">Categoría *</label>
+            <select
+              id="mt-categoria"
+              class="app-field__control app-field__select"
+              [value]="categoriaId()"
+              (change)="categoriaId.set($any($event.target).value); marcarTocadoDatos('categoriaId')"
+              (blur)="marcarTocadoDatos('categoriaId')"
+              [attr.aria-invalid]="mostrarErrorDatos('categoriaId') ? 'true' : null"
+              [attr.aria-describedby]="mostrarErrorDatos('categoriaId') ? 'err-mt-cat' : null"
+            >
+              <option value="">Selecciona una categoría…</option>
+              @for (cat of categorias(); track cat.id) {
+                <option [value]="cat.id">{{ cat.nombre }}</option>
+              }
+            </select>
+            @if (mostrarErrorDatos('categoriaId'); as err) {
+              <p id="err-mt-cat" class="app-field__error" role="alert">{{ err }}</p>
+            }
+          </div>
+
+          <div class="app-field">
+            <label class="app-field__label" for="mt-whatsapp">WhatsApp de ventas *</label>
+            <div class="app-phone-wrap" [class.app-phone-wrap--invalid]="!!mostrarErrorDatos('telefonoWhatsapp')">
+              <span class="app-phone-prefix app-tabular" aria-hidden="true">
+                <ion-icon name="logo-whatsapp"></ion-icon>
+                +593
+              </span>
+              <input
+                id="mt-whatsapp"
+                type="tel"
+                inputmode="numeric"
+                class="app-phone-input app-tabular"
+                maxlength="9"
+                placeholder="991234567"
+                [value]="telefonoLocal()"
+                (input)="onTelefonoInput($any($event.target).value)"
+                (blur)="marcarTocadoDatos('telefonoWhatsapp')"
+                [attr.aria-invalid]="mostrarErrorDatos('telefonoWhatsapp') ? 'true' : null"
+                [attr.aria-describedby]="mostrarErrorDatos('telefonoWhatsapp') ? 'err-mt-wa' : null"
+              />
+            </div>
+            @if (mostrarErrorDatos('telefonoWhatsapp'); as err) {
+              <p id="err-mt-wa" class="app-field__error" role="alert">{{ err }}</p>
+            }
+          </div>
+
+          <div class="app-field">
+            <label class="app-field__label" for="mt-descripcion">Descripción</label>
+            <textarea
+              id="mt-descripcion"
+              class="app-field__control app-field__textarea"
+              rows="3"
+              maxlength="500"
+              placeholder="¿Qué vendes o qué hace especial a tu emprendimiento?"
+              [value]="descripcion()"
+              (input)="descripcion.set($any($event.target).value)"
+            ></textarea>
+          </div>
+
+          <div class="app-field">
+            <label class="app-field__label" for="mt-historia">Historia del emprendimiento</label>
+            <textarea
+              id="mt-historia"
+              class="app-field__control app-field__textarea"
+              rows="3"
+              maxlength="800"
+              placeholder="Comparte cómo empezó tu negocio."
+              [value]="historia()"
+              (input)="historia.set($any($event.target).value)"
+            ></textarea>
+          </div>
+
+          @if (errorDatos(); as err) {
+            <div class="app-alert-error" role="alert">{{ err }}</div>
+          }
+
+          <button type="submit" class="app-btn app-btn--primary" [disabled]="guardandoDatos()">
+            @if (guardandoDatos()) {
+              <ion-spinner name="crescent" aria-hidden="true"></ion-spinner>
+              <span>Guardando cambios…</span>
+            } @else {
+              <span>Guardar cambios</span>
+            }
+          </button>
+        </form>
+      }
+
+      <!-- TAB 2: GALERÍA -->
+      @if (seccion() === 'galeria') {
+        <section class="mt-panel app-enter">
+          <div class="mt-section-head">
+            <div>
+              <h2 class="mt-section-title">Fotos de tu negocio</h2>
+              <p class="mt-section-sub">JPG, PNG o WebP hasta 5 MB. La portada destaca en Explorar.</p>
+            </div>
+            <button
+              type="button"
+              class="mt-add-btn app-pressable"
+              (click)="agregarFoto()"
+              [disabled]="subiendoFoto()"
+            >
+              @if (subiendoFoto()) {
+                <ion-spinner name="crescent" aria-hidden="true"></ion-spinner>
+                <span>Subiendo…</span>
+              } @else {
+                <ion-icon name="camera-outline" aria-hidden="true"></ion-icon>
+                <span>Agregar foto</span>
+              }
+            </button>
+          </div>
+
+          @if (emp.imagenes.length === 0) {
+            <section class="app-empty-state">
+              <ion-icon name="images-outline" aria-hidden="true"></ion-icon>
+              <h2>Todavía no tienes fotos</h2>
+              <p>Una buena foto de tu local o productos genera confianza y atrae más pedidos.</p>
+              <button type="button" class="app-btn app-btn--primary" (click)="agregarFoto()" [disabled]="subiendoFoto()">
+                <ion-icon name="camera-outline" aria-hidden="true"></ion-icon>
+                <span>Agregar primera foto</span>
+              </button>
+            </section>
+          } @else {
+            <div class="mt-gallery-grid">
+              @for (img of emp.imagenes; track img.id) {
+                <article class="mt-photo-card app-card app-card--flush">
+                  <div class="mt-photo-frame">
+                    <img
+                      [src]="img.url | mediaUrl"
+                      [alt]="img.esPrincipal ? 'Foto de portada de ' + emp.nombre : 'Foto de ' + emp.nombre"
+                      loading="lazy"
+                    />
+                    @if (img.esPrincipal) {
+                      <span class="mt-cover-badge">
+                        <ion-icon name="star" aria-hidden="true"></ion-icon>
+                        Portada
+                      </span>
+                    }
+                  </div>
+                  <div class="mt-photo-actions">
+                    @if (!img.esPrincipal) {
+                      <button
+                        type="button"
+                        class="mt-photo-btn app-pressable"
+                        (click)="marcarPortada(img)"
+                        [disabled]="procesandoFotoId() === img.id"
+                      >
+                        <ion-icon name="star-outline" aria-hidden="true"></ion-icon>
+                        <span>Marcar portada</span>
+                      </button>
+                    } @else {
+                      <span class="mt-photo-hint">Imagen principal</span>
+                    }
+                    <button
+                      type="button"
+                      class="mt-photo-delete app-pressable"
+                      (click)="confirmarEliminarFoto(img)"
+                      [disabled]="procesandoFotoId() === img.id"
+                      aria-label="Eliminar foto"
+                    >
+                      @if (procesandoFotoId() === img.id) {
+                        <ion-spinner name="crescent" aria-hidden="true"></ion-spinner>
+                      } @else {
+                        <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
+                      }
+                    </button>
+                  </div>
+                </article>
+              }
+            </div>
+          }
+        </section>
+      }
+
+      <!-- TAB 3: UBICACIONES / SUCURSALES -->
+      @if (seccion() === 'ubicaciones') {
+        <section class="mt-panel app-enter">
+          <div class="mt-section-head">
+            <div>
+              <h2 class="mt-section-title">Sucursales en el mapa</h2>
+              <p class="mt-section-sub">Marca dónde pueden encontrarte o retirar pedidos.</p>
+            </div>
+            <button type="button" class="mt-add-btn app-pressable" (click)="abrirModalUbicacion()">
+              <ion-icon name="add-outline" aria-hidden="true"></ion-icon>
+              <span>Nueva</span>
+            </button>
+          </div>
+
+          @if (emp.ubicaciones.length === 0) {
+            <section class="app-empty-state">
+              <ion-icon name="location-outline" aria-hidden="true"></ion-icon>
+              <h2>Sin ubicaciones todavía</h2>
+              <p>Agrega tu local o punto de entrega en el mapa para aparecer en las búsquedas cercanas.</p>
+              <button type="button" class="app-btn app-btn--primary" (click)="abrirModalUbicacion()">
+                <ion-icon name="location-outline" aria-hidden="true"></ion-icon>
+                <span>Agregar ubicación</span>
+              </button>
+            </section>
+          } @else {
+            <div class="mt-stack">
+              @for (u of emp.ubicaciones; track u.id) {
+                <article class="app-card mt-ubi-card">
+                  <div class="mt-ubi-card__head">
+                    <div style="min-width: 0; flex: 1">
+                      <h3 class="mt-ubi-title">{{ u.nombreSucursal || 'Local principal' }}</h3>
+                      <p class="mt-ubi-territory">{{ territorioTexto(u) }}</p>
+                    </div>
+                    <span
+                      class="mt-mini-badge"
+                      [class.mt-mini-badge--active]="u.estado === 'activo'"
+                    >
+                      {{ u.estado === 'activo' ? 'Activa' : 'Inactiva' }}
+                    </span>
+                  </div>
+
+                  <p class="mt-ubi-address">{{ u.direccion }}</p>
+                  @if (u.referencia) {
+                    <p class="mt-ubi-ref">Ref: {{ u.referencia }}</p>
+                  }
+
+                  <div class="mt-ubi-meta">
+                    @if (u.horarioTexto) {
+                      <span class="mt-ubi-meta-item">
+                        <ion-icon name="time-outline" aria-hidden="true"></ion-icon>
+                        <span>{{ u.horarioTexto }}</span>
+                      </span>
+                    }
+                    <span class="mt-ubi-meta-item app-tabular">
+                      <ion-icon name="location-outline" aria-hidden="true"></ion-icon>
+                      <span>{{ u.latitud.toFixed(4) }}, {{ u.longitud.toFixed(4) }}</span>
+                    </span>
+                  </div>
+
+                  <div class="mt-ubi-actions">
+                    <button
+                      type="button"
+                      class="app-btn app-btn--ghost mt-ubi-btn"
+                      (click)="abrirModalUbicacion(u)"
+                    >
+                      <ion-icon name="create-outline" aria-hidden="true"></ion-icon>
+                      <span>Editar</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="mt-icon-danger-btn app-pressable"
+                      (click)="confirmarEliminarUbicacion(u)"
+                      [disabled]="eliminandoUbicacionId() === u.id"
+                      aria-label="Desactivar ubicación"
+                    >
+                      @if (eliminandoUbicacionId() === u.id) {
+                        <ion-spinner name="crescent" aria-hidden="true"></ion-spinner>
+                      } @else {
+                        <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
+                      }
+                    </button>
+                  </div>
+                </article>
+              }
+            </div>
+          }
+        </section>
+      }
+
+      <!-- TAB 4: REDES SOCIALES -->
+      @if (seccion() === 'redes') {
+        <section class="mt-panel app-enter">
+          <div class="mt-section-head">
+            <div>
+              <h2 class="mt-section-title">Redes y enlaces</h2>
+              <p class="mt-section-sub">Conecta tus perfiles para que tus clientes conozcan más de ti.</p>
+            </div>
+            <button type="button" class="mt-add-btn app-pressable" (click)="abrirModalRed()">
+              <ion-icon name="add-outline" aria-hidden="true"></ion-icon>
+              <span>Agregar</span>
+            </button>
+          </div>
+
+          @if (emp.redesSociales.length === 0) {
+            <section class="app-empty-state">
+              <ion-icon name="share-social-outline" aria-hidden="true"></ion-icon>
+              <h2>Sin redes conectadas</h2>
+              <p>Agrega tu Instagram, Facebook, TikTok o sitio web para dar más confianza a tus clientes.</p>
+              <button type="button" class="app-btn app-btn--primary" (click)="abrirModalRed()">
+                <ion-icon name="add-outline" aria-hidden="true"></ion-icon>
+                <span>Agregar red social</span>
+              </button>
+            </section>
+          } @else {
+            <section class="app-card app-card--flush">
+              @for (red of emp.redesSociales; track red.id) {
+                <div class="mt-red-row">
+                  <div class="mt-red-icon" aria-hidden="true">
+                    <ion-icon [name]="iconoPlataforma(red.plataforma)"></ion-icon>
+                  </div>
+                  <a
+                    class="mt-red-info"
+                    [href]="red.url"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <span class="mt-red-name">{{ labelPlataforma(red.plataforma) }}</span>
+                    <span class="mt-red-url">{{ red.url }}</span>
+                  </a>
+                  <button
+                    type="button"
+                    class="mt-icon-danger-btn app-pressable"
+                    (click)="confirmarEliminarRed(red)"
+                    [disabled]="eliminandoRedId() === red.id"
+                    [attr.aria-label]="'Eliminar ' + labelPlataforma(red.plataforma)"
+                  >
+                    @if (eliminandoRedId() === red.id) {
+                      <ion-spinner name="crescent" aria-hidden="true"></ion-spinner>
+                    } @else {
+                      <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
+                    }
+                  </button>
+                </div>
+              }
+            </section>
+          }
+        </section>
+      }
+    }
+  </main>
+
+  <!-- SHEET PARA AGREGAR RED SOCIAL -->
+  <ion-modal
+    class="app-sheet"
+    [isOpen]="modalRedAbierto()"
+    [breakpoints]="[0, 0.65]"
+    [initialBreakpoint]="0.65"
+    (didDismiss)="cerrarModalRed()"
+  >
+    <ng-template>
+      <div class="app-screen" style="padding-top: 20px">
+        <h2 style="font-size: 20px; margin-bottom: 14px">Agregar red social</h2>
+        <form (submit)="guardarRed($event)" novalidate>
+          <div class="app-field">
+            <label class="app-field__label" for="red-plat">Plataforma *</label>
+            <select
+              id="red-plat"
+              class="app-field__control app-field__select"
+              [value]="redPlataforma()"
+              (change)="redPlataforma.set($any($event.target).value); marcarTocadoRed('plataforma')"
+            >
+              @for (p of plataformas; track p.value) {
+                <option [value]="p.value">{{ p.label }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="app-field">
+            <label class="app-field__label" for="red-url">Enlace (URL) *</label>
+            <input
+              id="red-url"
+              type="url"
+              inputmode="url"
+              class="app-field__control"
+              [placeholder]="placeholderRed()"
+              [value]="redUrl()"
+              (input)="redUrl.set($any($event.target).value)"
+              (blur)="marcarTocadoRed('url')"
+              [attr.aria-invalid]="mostrarErrorRed('url') ? 'true' : null"
+              [attr.aria-describedby]="mostrarErrorRed('url') ? 'err-red-url' : null"
+            />
+            @if (mostrarErrorRed('url'); as err) {
+              <p id="err-red-url" class="app-field__error" role="alert">{{ err }}</p>
+            }
+          </div>
+
+          @if (errorRed(); as errSrv) {
+            <div class="app-alert-error" role="alert">{{ errSrv }}</div>
+          }
+
+          <button type="submit" class="app-btn app-btn--primary" [disabled]="guardandoRed()">
+            @if (guardandoRed()) {
+              <ion-spinner name="crescent" aria-hidden="true"></ion-spinner>
+              <span>Guardando…</span>
+            } @else {
+              <span>Guardar enlace</span>
+            }
+          </button>
+          <button type="button" class="app-btn app-btn--ghost" style="margin-top: 8px" (click)="cerrarModalRed()">
+            Cancelar
+          </button>
+        </form>
+      </div>
+    </ng-template>
+  </ion-modal>
+</ion-content>

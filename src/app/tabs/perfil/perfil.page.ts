@@ -14,12 +14,14 @@ import { addIcons } from 'ionicons';
 import {
   bagHandleOutline,
   chevronForward,
+  cubeOutline,
   documentTextOutline,
   heartOutline,
   logOutOutline,
   megaphoneOutline,
   personCircleOutline,
   pencilOutline,
+  receiptOutline,
   shieldCheckmarkOutline,
   storefrontOutline,
   trashOutline,
@@ -27,6 +29,7 @@ import {
 
 import { AuthService } from '../../core/auth/auth.service';
 import { LegalService } from '../../core/legal/legal.service';
+import { MiEmprendimientoService } from '../../core/services/mi-emprendimiento.service';
 import { EditarPerfilModal } from './editar-perfil.modal';
 
 const SOPORTE_CORREO = 'soporte@plataformamapeo.ec';
@@ -39,6 +42,7 @@ const SOPORTE_CORREO = 'soporte@plataformamapeo.ec';
 export class PerfilPage implements OnInit {
   protected readonly auth = inject(AuthService);
   protected readonly legal = inject(LegalService);
+  private readonly miEmprendimiento = inject(MiEmprendimientoService);
   private readonly modalCtrl = inject(ModalController);
   private readonly toast = inject(ToastController);
 
@@ -51,6 +55,7 @@ export class PerfilPage implements OnInit {
     return rol ? rol.charAt(0).toUpperCase() + rol.slice(1) : '';
   });
   protected readonly esConsumidor = computed(() => this.auth.currentUser()?.rol === 'consumidor');
+  protected readonly esEmprendedor = computed(() => this.auth.currentUser()?.rol === 'emprendedor');
 
   protected readonly accesosCuenta: { icono: string; titulo: string; ruta: string }[] = [
     { icono: 'bag-handle-outline', titulo: 'Mis pedidos', ruta: '/perfil/pedidos' },
@@ -68,12 +73,14 @@ export class PerfilPage implements OnInit {
     addIcons({
       bagHandleOutline,
       chevronForward,
+      cubeOutline,
       documentTextOutline,
       heartOutline,
       logOutOutline,
       megaphoneOutline,
       personCircleOutline,
       pencilOutline,
+      receiptOutline,
       shieldCheckmarkOutline,
       storefrontOutline,
       trashOutline,
@@ -103,6 +110,7 @@ export class PerfilPage implements OnInit {
   }
 
   protected cerrarSesion(): void {
+    this.miEmprendimiento.clear();
     this.auth.logout();
   }
 

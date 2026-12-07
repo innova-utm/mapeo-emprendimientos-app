@@ -148,6 +148,28 @@ ion-toolbar { --border-width: 0; --background: var(--app-bg); }
 .app-field__control[aria-invalid='true'] { border-color: var(--app-danger); }
 .app-field__error { margin: 6px 2px 0; font-size: 13px; color: var(--app-danger); }
 .app-field__hint { margin: 6px 2px 0; font-size: 13px; color: var(--app-muted); }
+.app-field__select { appearance: auto; padding-right: 12px; }
+.app-field__textarea { min-height: 88px; padding: 12px 14px; resize: vertical; line-height: 1.45; }
+.app-alert-error {
+  margin: 8px 0 12px; padding: 12px 14px; border-radius: 12px;
+  background: rgba(220, 38, 38, 0.08); border: 1px solid rgba(220, 38, 38, 0.25);
+  color: var(--app-danger); font-size: 13px; line-height: 1.4;
+}
+.app-phone-wrap {
+  display: flex; align-items: center; min-height: 48px;
+  background: var(--app-surface); border: 1px solid var(--app-border); border-radius: 12px; overflow: hidden;
+}
+.app-phone-wrap:focus-within { outline: 3px solid rgba(232, 93, 63, 0.35); border-color: var(--ion-color-primary); }
+.app-phone-wrap--invalid { border-color: var(--app-danger); }
+.app-phone-prefix {
+  display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; min-height: 48px;
+  background: #f5f3ee; border-right: 1px solid var(--app-border); font-size: 15px; font-weight: 600; flex: none;
+}
+.app-phone-prefix ion-icon { color: var(--app-success); font-size: 18px; }
+.app-phone-input {
+  flex: 1; min-width: 0; min-height: 48px; padding: 0 14px; border: 0;
+  background: transparent; font: 500 16px var(--app-font-body); color: var(--app-ink); outline: none;
+}
 
 /* Entrada suave */
 @media (prefers-reduced-motion: no-preference) {

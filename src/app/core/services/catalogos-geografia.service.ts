@@ -6,6 +6,7 @@ import { environment } from '../../../environments/environment';
 import type {
   CantonResponseDto,
   CategoriaCatalogoDto,
+  ParroquiaResponseDto,
   ProvinciaResponseDto,
 } from '../models/explorar.models';
 
@@ -18,6 +19,7 @@ export class CatalogosGeografiaService {
   private readonly _categoriasProducto = signal<CategoriaCatalogoDto[]>([]);
   private readonly _provincias = signal<ProvinciaResponseDto[]>([]);
   private readonly _cantonesByProvincia = signal<Record<string, CantonResponseDto[]>>({});
+  private readonly _parroquiasByCanton = signal<Record<string, ParroquiaResponseDto[]>>({});
 
   private readonly _loadingCatEmp = signal(false);
   private readonly _loadingCatProd = signal(false);
@@ -27,6 +29,7 @@ export class CatalogosGeografiaService {
   readonly categoriasProducto = this._categoriasProducto.asReadonly();
   readonly provincias = this._provincias.asReadonly();
   readonly cantonesByProvincia = this._cantonesByProvincia.asReadonly();
+  readonly parroquiasByCanton = this._parroquiasByCanton.asReadonly();
 
   loadCategoriasEmprendimiento(force = false): void {
     if (this._loadingCatEmp() || (!force && this._categoriasEmprendimiento().length > 0)) return;
@@ -86,6 +89,23 @@ export class CatalogosGeografiaService {
           this._cantonesByProvincia.update((prev) => ({
             ...prev,
             [provinciaId]: cantones,
+          }));
+        }),
+      );
+  }
+
+  getParroquias(cantonId: string): Observable<ParroquiaResponseDto[]> {
+    const cached = this._parroquiasByCanton()[cantonId];
+    if (cached) {
+      return of(cached);
+    }
+    return this.http
+      .get<ParroquiaResponseDto[]>(`${this.baseUrl}/geografia/cantones/${cantonId}/parroquias`)
+      .pipe(
+        tap((parroquias) => {
+          this._parroquiasByCanton.update((prev) => ({
+            ...prev,
+            [cantonId]: parroquias,
           }));
         }),
       );

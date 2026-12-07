@@ -28,6 +28,13 @@ export interface CantonResponseDto {
   nombre: string;
 }
 
+export interface ParroquiaResponseDto {
+  id: string;
+  cantonId: string;
+  nombre: string;
+  tipo: string;
+}
+
 export interface TerritorioRefDto {
   id: string;
   nombre: string;

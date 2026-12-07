@@ -1,0 +1,210 @@
+<ion-header [translucent]="false">
+  <ion-toolbar>
+    <ion-title>{{ esEdicion() ? 'Editar ubicación' : 'Nueva ubicación' }}</ion-title>
+    <ion-buttons slot="end">
+      <ion-button type="button" (click)="cerrar()" aria-label="Cerrar">
+        <ion-icon slot="icon-only" name="close-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <form class="app-screen ubi-form" (submit)="guardar($event)" novalidate>
+    <section class="app-card ubi-map-card">
+      <div class="ubi-map-header">
+        <div>
+          <h2 class="ubi-map-title">Ubica tu pin en el mapa</h2>
+          <p class="ubi-map-sub">Toca el mapa o arrastra el pin hasta tu punto exacto.</p>
+        </div>
+        <button
+          type="button"
+          class="ubi-locate-btn app-pressable"
+          (click)="usarMiUbicacion()"
+          [disabled]="locating()"
+        >
+          @if (locating()) {
+            <ion-spinner name="crescent" aria-hidden="true"></ion-spinner>
+          } @else {
+            <ion-icon name="locate-outline" aria-hidden="true"></ion-icon>
+          }
+          <span>Mi ubicación</span>
+        </button>
+      </div>
+
+      <div #mapEl class="ubi-map-canvas" role="application" aria-label="Mapa para seleccionar ubicación"></div>
+
+      <div class="ubi-coords-bar">
+        <ion-icon name="location-outline" aria-hidden="true"></ion-icon>
+        <span class="app-tabular">{{ coordsLabel() }}</span>
+      </div>
+
+      @if (avisoMapa(); as aviso) {
+        <p class="app-field__hint" role="status">{{ aviso }}</p>
+      }
+      @if (mostrarError('coordenadas'); as errCoord) {
+        <p class="app-field__error" role="alert">{{ errCoord }}</p>
+      }
+    </section>
+
+    <section class="app-card">
+      <div class="app-field">
+        <label class="app-field__label" for="ubi-nombre">Nombre de la sucursal (opcional)</label>
+        <input
+          id="ubi-nombre"
+          type="text"
+          class="app-field__control"
+          maxlength="150"
+          placeholder="Ej. Local Matriz Portoviejo"
+          [value]="nombreSucursal()"
+          (input)="nombreSucursal.set($any($event.target).value)"
+        />
+      </div>
+
+      <div class="app-field">
+        <label class="app-field__label" for="ubi-provincia">Provincia *</label>
+        <select
+          id="ubi-provincia"
+          class="app-field__control ubi-select"
+          [value]="provinciaId()"
+          (change)="onProvinciaChange($any($event.target).value)"
+          (blur)="marcarTocado('provinciaId')"
+          [attr.aria-invalid]="mostrarError('provinciaId') ? 'true' : null"
+          [attr.aria-describedby]="mostrarError('provinciaId') ? 'err-ubi-prov' : null"
+        >
+          <option value="">Selecciona una provincia…</option>
+          @for (p of provincias(); track p.id) {
+            <option [value]="p.id">{{ p.nombre }}</option>
+          }
+        </select>
+        @if (mostrarError('provinciaId'); as err) {
+          <p id="err-ubi-prov" class="app-field__error" role="alert">{{ err }}</p>
+        }
+      </div>
+
+      <div class="app-field">
+        <label class="app-field__label" for="ubi-canton">Cantón *</label>
+        <select
+          id="ubi-canton"
+          class="app-field__control ubi-select"
+          [value]="cantonId()"
+          [disabled]="!provinciaId() || cargandoCantones()"
+          (change)="onCantonChange($any($event.target).value)"
+          (blur)="marcarTocado('cantonId')"
+          [attr.aria-invalid]="mostrarError('cantonId') ? 'true' : null"
+          [attr.aria-describedby]="mostrarError('cantonId') ? 'err-ubi-canton' : null"
+        >
+          <option value="">
+            @if (cargandoCantones()) {
+              Cargando cantones…
+            } @else if (!provinciaId()) {
+              Primero elige una provincia
+            } @else {
+              Selecciona un cantón…
+            }
+          </option>
+          @for (c of cantones(); track c.id) {
+            <option [value]="c.id">{{ c.nombre }}</option>
+          }
+        </select>
+        @if (mostrarError('cantonId'); as err) {
+          <p id="err-ubi-canton" class="app-field__error" role="alert">{{ err }}</p>
+        }
+      </div>
+
+      <div class="app-field">
+        <label class="app-field__label" for="ubi-parroquia">Parroquia (opcional)</label>
+        <select
+          id="ubi-parroquia"
+          class="app-field__control ubi-select"
+          [value]="parroquiaId()"
+          [disabled]="!cantonId() || cargandoParroquias()"
+          (change)="parroquiaId.set($any($event.target).value)"
+        >
+          <option value="">
+            @if (cargandoParroquias()) {
+              Cargando parroquias…
+            } @else if (!cantonId()) {
+              Primero elige un cantón
+            } @else {
+              Sin especificar
+            }
+          </option>
+          @for (pq of parroquias(); track pq.id) {
+            <option [value]="pq.id">{{ pq.nombre }} ({{ pq.tipo }})</option>
+          }
+        </select>
+      </div>
+
+      <div class="app-field">
+        <label class="app-field__label" for="ubi-direccion">Dirección exacta *</label>
+        <input
+          id="ubi-direccion"
+          type="text"
+          class="app-field__control"
+          placeholder="Ej. Av. Manabí y Calle Ramos Iduarte"
+          [value]="direccion()"
+          (input)="direccion.set($any($event.target).value)"
+          (blur)="marcarTocado('direccion')"
+          [attr.aria-invalid]="mostrarError('direccion') ? 'true' : null"
+          [attr.aria-describedby]="mostrarError('direccion') ? 'err-ubi-dir' : null"
+        />
+        @if (mostrarError('direccion'); as err) {
+          <p id="err-ubi-dir" class="app-field__error" role="alert">{{ err }}</p>
+        }
+      </div>
+
+      <div class="app-field">
+        <label class="app-field__label" for="ubi-referencia">Referencia (opcional)</label>
+        <input
+          id="ubi-referencia"
+          type="text"
+          class="app-field__control"
+          placeholder="Ej. Frente al Parque Las Vegas"
+          [value]="referencia()"
+          (input)="referencia.set($any($event.target).value)"
+        />
+      </div>
+
+      <div class="app-field">
+        <label class="app-field__label" for="ubi-horario">Horario de atención (opcional)</label>
+        <input
+          id="ubi-horario"
+          type="text"
+          class="app-field__control"
+          maxlength="150"
+          placeholder="Ej. Lun-Sáb 09:00 a 18:00"
+          [value]="horarioTexto()"
+          (input)="horarioTexto.set($any($event.target).value)"
+        />
+      </div>
+
+      @if (esEdicion()) {
+        <div class="ubi-toggle-row">
+          <div>
+            <p class="ubi-toggle-title">Sucursal visible en el mapa</p>
+            <p class="ubi-toggle-sub">Desactívala si este punto está cerrado temporalmente.</p>
+          </div>
+          <ion-toggle
+            [checked]="activa()"
+            (ionChange)="activa.set(!!$event.detail.checked)"
+            aria-label="Sucursal visible en el mapa"
+          ></ion-toggle>
+        </div>
+      }
+
+      @if (errorServidor(); as errSrv) {
+        <div class="ubi-alert-error" role="alert">{{ errSrv }}</div>
+      }
+
+      <button type="submit" class="app-btn app-btn--primary" [disabled]="guardando()" style="margin-top: 8px">
+        @if (guardando()) {
+          <ion-spinner name="crescent" aria-hidden="true"></ion-spinner>
+          <span>Guardando…</span>
+        } @else {
+          <span>{{ esEdicion() ? 'Guardar cambios' : 'Guardar ubicación' }}</span>
+        }
+      </button>
+    </section>
+  </form>
+</ion-content>

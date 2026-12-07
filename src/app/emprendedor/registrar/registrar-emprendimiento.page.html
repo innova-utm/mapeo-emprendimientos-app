@@ -1,0 +1,168 @@
+<ion-header [translucent]="false">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/perfil" text=""></ion-back-button>
+    </ion-buttons>
+    <ion-title>Registrar emprendimiento</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <main class="app-screen app-enter">
+    @if (yaEsEmprendedor()) {
+      <section class="app-empty-state">
+        <ion-icon name="checkmark-circle-outline" aria-hidden="true"></ion-icon>
+        <h2>Ya tienes una tienda registrada</h2>
+        <p>Tu cuenta ya está en modo emprendedor. Administra tus datos, fotos y sucursales desde tu panel.</p>
+        <a class="app-btn app-btn--primary" routerLink="/emprendedor/mi-tienda">Ir a Mi Emprendimiento</a>
+      </section>
+    } @else {
+      <section class="reg-hero app-card">
+        <div class="reg-hero__icon" aria-hidden="true">
+          <ion-icon name="storefront-outline"></ion-icon>
+        </div>
+        <div>
+          <h1 class="reg-hero__title">Abre tu tienda local</h1>
+          <p class="reg-hero__sub">
+            Completa estos datos básicos y en segundos podrás subir fotos, marcar tu ubicación en el mapa y recibir pedidos por WhatsApp.
+          </p>
+        </div>
+      </section>
+
+      <form class="app-card reg-form" (submit)="enviar($event)" novalidate>
+        <div class="app-field">
+          <label class="app-field__label" for="emp-nombre">Nombre comercial *</label>
+          <input
+            id="emp-nombre"
+            type="text"
+            class="app-field__control"
+            maxlength="150"
+            autocomplete="organization"
+            placeholder="Ej. Café Manabí de Altura"
+            [value]="nombre()"
+            (input)="nombre.set($any($event.target).value)"
+            (blur)="marcarTocado('nombre')"
+            [attr.aria-invalid]="mostrarError('nombre') ? 'true' : null"
+            [attr.aria-describedby]="mostrarError('nombre') ? 'err-emp-nombre' : null"
+          />
+          @if (mostrarError('nombre'); as err) {
+            <p id="err-emp-nombre" class="app-field__error" role="alert">{{ err }}</p>
+          }
+        </div>
+
+        <div class="app-field">
+          <label class="app-field__label" for="emp-categoria">Categoría *</label>
+          @if (categorias().length === 0) {
+            <div class="reg-cat-loading">
+              <ion-skeleton-text [animated]="true" style="height: 48px; border-radius: 12px"></ion-skeleton-text>
+              <button type="button" class="app-link reg-cat-retry" (click)="recargarCategorias()">
+                <ion-icon name="refresh-outline" aria-hidden="true"></ion-icon>
+                Recargar categorías
+              </button>
+            </div>
+          } @else {
+            <select
+              id="emp-categoria"
+              class="app-field__control reg-select"
+              [value]="categoriaId()"
+              (change)="categoriaId.set($any($event.target).value); marcarTocado('categoriaId')"
+              (blur)="marcarTocado('categoriaId')"
+              [attr.aria-invalid]="mostrarError('categoriaId') ? 'true' : null"
+              [attr.aria-describedby]="mostrarError('categoriaId') ? 'err-emp-categoria' : null"
+            >
+              <option value="">Selecciona una categoría…</option>
+              @for (cat of categorias(); track cat.id) {
+                <option [value]="cat.id">{{ cat.nombre }}</option>
+              }
+            </select>
+          }
+          @if (mostrarError('categoriaId'); as err) {
+            <p id="err-emp-categoria" class="app-field__error" role="alert">{{ err }}</p>
+          }
+        </div>
+
+        <div class="app-field">
+          <label class="app-field__label" for="emp-descripcion">Descripción breve</label>
+          <textarea
+            id="emp-descripcion"
+            class="app-field__control reg-textarea"
+            rows="3"
+            maxlength="500"
+            placeholder="Cuéntale a tus clientes qué vendes o qué te hace especial."
+            [value]="descripcion()"
+            (input)="descripcion.set($any($event.target).value)"
+            (blur)="marcarTocado('descripcion')"
+          ></textarea>
+          <p class="app-field__hint">Opcional. Aparecerá en la ficha pública de tu negocio.</p>
+        </div>
+
+        <div class="app-field">
+          <label class="app-field__label" for="emp-historia">Tu historia (opcional)</label>
+          <textarea
+            id="emp-historia"
+            class="app-field__control reg-textarea"
+            rows="3"
+            maxlength="800"
+            placeholder="Ej. Nacimos en 2022 trabajando con familias cafetaleras de Manabí."
+            [value]="historia()"
+            (input)="historia.set($any($event.target).value)"
+            (blur)="marcarTocado('historia')"
+          ></textarea>
+        </div>
+
+        <div class="app-field">
+          <label class="app-field__label" for="emp-whatsapp">WhatsApp para pedidos (opcional)</label>
+          <div class="reg-phone-wrap" [class.reg-phone-wrap--invalid]="!!mostrarError('telefonoWhatsapp')">
+            <span class="reg-phone-prefix app-tabular" aria-hidden="true">
+              <ion-icon name="logo-whatsapp"></ion-icon>
+              +593
+            </span>
+            <input
+              id="emp-whatsapp"
+              type="tel"
+              inputmode="numeric"
+              class="reg-phone-input app-tabular"
+              maxlength="9"
+              placeholder="991234567"
+              [value]="telefonoLocal()"
+              (input)="onTelefonoInput($any($event.target).value)"
+              (blur)="marcarTocado('telefonoWhatsapp')"
+              [attr.aria-invalid]="mostrarError('telefonoWhatsapp') ? 'true' : null"
+              [attr.aria-describedby]="mostrarError('telefonoWhatsapp') ? 'err-emp-whatsapp' : 'hint-emp-whatsapp'"
+            />
+          </div>
+          @if (mostrarError('telefonoWhatsapp'); as err) {
+            <p id="err-emp-whatsapp" class="app-field__error" role="alert">{{ err }}</p>
+          } @else {
+            <p id="hint-emp-whatsapp" class="app-field__hint">
+              @if (telefonoCuenta()) {
+                Si lo dejas vacío, usaremos tu número <span class="app-tabular">{{ telefonoCuenta() }}</span>.
+              } @else {
+                Si lo dejas vacío, usaremos el número verificado de tu cuenta.
+              }
+            </p>
+          }
+        </div>
+
+        @if (errorServidor(); as errSrv) {
+          <div class="reg-alert-error" role="alert">{{ errSrv }}</div>
+        }
+
+        <button
+          type="submit"
+          class="app-btn app-btn--primary"
+          [disabled]="enviando()"
+          style="margin-top: 8px"
+        >
+          @if (enviando()) {
+            <ion-spinner name="crescent" aria-hidden="true"></ion-spinner>
+            <span>Creando tu tienda…</span>
+          } @else {
+            <ion-icon name="storefront-outline" aria-hidden="true"></ion-icon>
+            <span>Crear mi emprendimiento</span>
+          }
+        </button>
+      </form>
+    }
+  </main>
+</ion-content>

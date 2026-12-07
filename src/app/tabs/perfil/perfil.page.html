@@ -24,6 +24,65 @@
         </section>
       }
 
+      @if (esConsumidor()) {
+        <section
+          class="app-card"
+          style="margin-top: 16px; border-color: rgba(232, 93, 63, 0.32)"
+        >
+          <div style="display: flex; gap: 12px; align-items: flex-start; margin-bottom: 14px">
+            <div
+              aria-hidden="true"
+              style="
+                width: 42px;
+                height: 42px;
+                border-radius: 12px;
+                background: rgba(232, 93, 63, 0.12);
+                color: var(--ion-color-primary);
+                display: grid;
+                place-items: center;
+                flex: none;
+              "
+            >
+              <ion-icon name="storefront-outline" style="font-size: 22px"></ion-icon>
+            </div>
+            <div style="min-width: 0; flex: 1">
+              <h2 style="font-size: 16px; line-height: 1.25">¿Tienes un negocio local?</h2>
+              <p class="app-muted" style="margin: 4px 0 0; font-size: 13px; line-height: 1.4">
+                Crea tu tienda gratis, sube tus fotos, ubícate en el mapa y recibe pedidos directo por WhatsApp.
+              </p>
+            </div>
+          </div>
+          <a class="app-btn app-btn--primary" routerLink="/emprendedor/registrar">
+            <ion-icon name="storefront-outline" aria-hidden="true" style="font-size: 18px"></ion-icon>
+            <span>Registrar mi emprendimiento</span>
+          </a>
+        </section>
+      }
+
+      @if (esEmprendedor()) {
+        <h2 class="app-section-label">Mi Emprendimiento</h2>
+        <section class="app-card app-card--flush">
+          <a class="app-row app-pressable" routerLink="/emprendedor/mi-tienda">
+            <ion-icon name="storefront-outline" aria-hidden="true" style="color: var(--ion-color-primary)"></ion-icon>
+            <span class="app-row__text">
+              Gestionar mi tienda
+              <span class="app-row__sub">Datos, galería, sucursales y redes</span>
+            </span>
+            <ion-icon name="chevron-forward" aria-hidden="true"></ion-icon>
+          </a>
+          <button type="button" class="app-row" disabled aria-disabled="true">
+            <ion-icon name="cube-outline" aria-hidden="true"></ion-icon>
+            <span class="app-row__text">Mis productos</span>
+            <span class="app-badge app-badge--soon">Próximamente</span>
+          </button>
+          <button type="button" class="app-row" disabled aria-disabled="true">
+            <ion-icon name="receipt-outline" aria-hidden="true"></ion-icon>
+            <span class="app-row__text">Pedidos recibidos</span>
+            <span class="app-badge app-badge--soon">Próximamente</span>
+          </button>
+        </section>
+      }
+
       <h2 class="app-section-label">Mi cuenta</h2>
       <section class="app-card app-card--flush">
         <button type="button" class="app-row app-pressable" (click)="editarPerfil()" [disabled]="!auth.currentUser()">
@@ -37,13 +96,6 @@
             <span class="app-row__text">{{ item.titulo }}</span>
             <ion-icon name="chevron-forward" aria-hidden="true"></ion-icon>
           </a>
-        }
-        @if (esConsumidor()) {
-          <button type="button" class="app-row" disabled aria-disabled="true">
-            <ion-icon name="storefront-outline" aria-hidden="true"></ion-icon>
-            <span class="app-row__text">Registrar mi emprendimiento</span>
-            <span class="app-badge app-badge--soon">Próximamente</span>
-          </button>
         }
       </section>
     } @else {

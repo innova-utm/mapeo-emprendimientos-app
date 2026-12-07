@@ -1,6 +1,7 @@
 ﻿import type { Routes } from '@angular/router';
 
 import { authGuard } from './core/auth/auth.guard';
+import { emprendedorGuard } from './core/auth/emprendedor.guard';
 import { tabsRoutes } from './tabs/tabs.routes';
 
 export const routes: Routes = [
@@ -11,6 +12,20 @@ export const routes: Routes = [
       import('./emprendimiento/emprendimiento-detalle.page').then(
         (m) => m.EmprendimientoDetallePage,
       ),
+  },
+  {
+    path: 'emprendedor/registrar',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./emprendedor/registrar/registrar-emprendimiento.page').then(
+        (m) => m.RegistrarEmprendimientoPage,
+      ),
+  },
+  {
+    path: 'emprendedor/mi-tienda',
+    canActivate: [authGuard, emprendedorGuard],
+    loadComponent: () =>
+      import('./emprendedor/mi-tienda/mi-tienda.page').then((m) => m.MiTiendaPage),
   },
   {
     path: 'perfil/pedidos',

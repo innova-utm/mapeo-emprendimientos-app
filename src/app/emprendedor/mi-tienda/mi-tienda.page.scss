@@ -1,0 +1,193 @@
+.mt-status-card,
+.mt-suspended-banner,
+.mt-stack {
+  display: grid;
+  gap: 12px;
+}
+
+.mt-status-card__top,
+.mt-status-switch,
+.mt-section-head,
+.mt-ubi-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.mt-status-card__top,
+.mt-status-switch {
+  align-items: center;
+}
+
+.mt-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--app-muted);
+  margin-bottom: 4px;
+}
+.mt-status-pill--active { color: var(--app-success); }
+.mt-status-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.mt-store-name { font-size: 20px; line-height: 1.2; overflow-wrap: anywhere; }
+.mt-store-sub,
+.mt-section-sub { margin: 4px 0 0; font-size: 13px; color: var(--app-muted); }
+
+.mt-public-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: #f5f3ee;
+  color: var(--app-ink);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.mt-public-link ion-icon { font-size: 16px; color: var(--ion-color-primary); }
+
+.mt-suspended-banner {
+  background: rgba(220, 38, 38, 0.06);
+  border: 1.5px solid #dc2626;
+  border-radius: var(--app-radius);
+  padding: 16px;
+}
+.mt-suspended-banner__head { display: flex; align-items: flex-start; gap: 10px; }
+.mt-suspended-banner__head ion-icon { font-size: 24px; color: #dc2626; flex: none; margin-top: 2px; }
+.mt-suspended-banner__title { font-size: 17px; color: #dc2626; line-height: 1.25; }
+.mt-suspended-banner__text { margin: 6px 0 0; font-size: 13px; line-height: 1.45; color: #7f1d1d; }
+.mt-status-switch { padding-top: 10px; border-top: 1px solid rgba(220, 38, 38, 0.2); }
+.mt-status-switch__label { font-size: 13px; font-weight: 600; color: #991b1b; }
+
+.mt-segment-wrap { margin: 16px 0; }
+.mt-segment-wrap ion-segment { --background: #eceae4; border-radius: 12px; padding: 3px; }
+.mt-segment-wrap ion-segment-button {
+  --indicator-color: #ffffff;
+  --color: var(--app-muted);
+  --color-checked: var(--app-ink);
+  --border-radius: 9px;
+  font-size: 12px;
+  font-weight: 600;
+  min-height: 36px;
+}
+
+.mt-section-head { margin-bottom: 14px; }
+.mt-section-title { font-size: 17px; line-height: 1.25; }
+
+.mt-add-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 0;
+  background: var(--ion-color-primary);
+  color: #ffffff;
+  font: 600 13px/1 var(--app-font-body);
+  flex: none;
+}
+.mt-add-btn:disabled { opacity: 0.6; }
+.mt-add-btn ion-icon { font-size: 18px; }
+.mt-add-btn ion-spinner { width: 16px; height: 16px; color: #ffffff; }
+
+.mt-gallery-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 360px) { .mt-gallery-grid { grid-template-columns: 1fr; } }
+.mt-photo-card { display: flex; flex-direction: column; }
+.mt-photo-frame { position: relative; aspect-ratio: 4 / 3; background: #f3f1ec; overflow: hidden; }
+.mt-photo-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mt-cover-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--ion-color-primary);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+}
+.mt-photo-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 8px 10px;
+  border-top: 1px solid var(--app-border);
+}
+.mt-photo-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1px solid var(--app-border);
+  background: var(--app-bg);
+  color: var(--app-ink);
+  font: 600 11px/1 var(--app-font-body);
+}
+.mt-photo-btn ion-icon { font-size: 14px; color: var(--app-star); }
+.mt-photo-hint { font-size: 11px; font-weight: 600; color: var(--app-muted); }
+
+.mt-photo-delete,
+.mt-icon-danger-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
+  border: 1px solid rgba(220, 38, 38, 0.22);
+  background: rgba(220, 38, 38, 0.06);
+  color: var(--app-danger);
+  display: grid;
+  place-items: center;
+  flex: none;
+  font-size: 18px;
+}
+.mt-photo-delete { width: 38px; height: 38px; border-radius: 9px; font-size: 17px; }
+.mt-photo-delete ion-spinner,
+.mt-icon-danger-btn ion-spinner { width: 16px; height: 16px; }
+
+.mt-ubi-card { display: grid; gap: 8px; }
+.mt-ubi-title { font-size: 16px; line-height: 1.25; }
+.mt-ubi-territory,
+.mt-ubi-ref { margin: 2px 0 0; font-size: 12px; color: var(--app-muted); }
+.mt-ubi-address { margin: 0; font-size: 14px; line-height: 1.4; }
+.mt-mini-badge {
+  flex: none;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: #f3f1ec;
+  color: var(--app-muted);
+}
+.mt-mini-badge--active { background: rgba(22, 163, 74, 0.12); color: #15803d; }
+.mt-ubi-meta { display: flex; flex-wrap: wrap; gap: 8px 14px; padding-top: 4px; }
+.mt-ubi-meta-item { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--app-muted); }
+.mt-ubi-meta-item ion-icon { font-size: 15px; color: var(--ion-color-primary); }
+.mt-ubi-actions { display: flex; align-items: center; gap: 10px; padding-top: 8px; border-top: 1px solid var(--app-border); }
+.mt-ubi-btn { min-height: 44px; flex: 1; }
+
+.mt-red-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-top: 1px solid var(--app-border); }
+.mt-red-row:first-child { border-top: 0; }
+.mt-red-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: #f5f3ee;
+  display: grid;
+  place-items: center;
+  flex: none;
+  font-size: 20px;
+}
+.mt-red-info { flex: 1; min-width: 0; text-decoration: none; display: grid; gap: 2px; }
+.mt-red-name { font-size: 15px; font-weight: 600; color: var(--app-ink); }
+.mt-red-url { font-size: 12px; color: var(--app-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
