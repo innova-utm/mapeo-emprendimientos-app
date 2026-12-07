@@ -1,0 +1,155 @@
+<ion-content [fullscreen]="true" [scrollY]="false">
+  <div class="map-shell">
+    <div #mapContainer class="map-canvas" aria-label="Mapa de emprendimientos locales"></div>
+
+    <!-- Controles flotantes superiores -->
+    <div class="map-top-controls">
+      <div class="map-status-bar">
+        <span class="map-pill tabular-nums">{{ countLabel() }}</span>
+        <button
+          type="button"
+          class="map-gps-btn app-pressable"
+          [class.map-gps-btn--active]="usingUserLocation()"
+          [disabled]="locating()"
+          (click)="usarMiUbicacion()"
+        >
+          <ion-icon name="locate-outline" aria-hidden="true"></ion-icon>
+          <span>{{ locating() ? 'Ubicando...' : 'Usar mi ubicación' }}</span>
+        </button>
+      </div>
+
+      <!-- Chips de radio -->
+      <div class="map-rail" role="group" aria-label="Radio de búsqueda">
+        @for (r of radios; track r) {
+          <button
+            type="button"
+            class="map-chip tabular-nums"
+            [class.map-chip--active]="radioKm() === r"
+            (click)="selectRadio(r)"
+          >
+            {{ r }} km
+          </button>
+        }
+      </div>
+
+      <!-- Filtro rápido por categoría -->
+      @if (categorias().length > 0) {
+        <div class="map-rail" role="tablist" aria-label="Filtrar mapa por categoría">
+          <button
+            type="button"
+            class="map-chip"
+            [class.map-chip--active]="selectedCategoriaId() === null"
+            (click)="selectCategoria(null)"
+          >
+            Todas
+          </button>
+          @for (cat of categorias(); track cat.id) {
+            <button
+              type="button"
+              class="map-chip"
+              [class.map-chip--active]="selectedCategoriaId() === cat.id"
+              (click)="selectCategoria(cat.id)"
+            >
+              {{ cat.nombre }}
+            </button>
+          }
+        </div>
+      }
+
+      @if (notice(); as msg) {
+        <div class="map-notice app-enter" role="status">
+          <span>{{ msg }}</span>
+          <button
+            type="button"
+            class="map-notice__close"
+            (click)="dismissNotice()"
+            aria-label="Cerrar aviso"
+          >
+            <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+          </button>
+        </div>
+      }
+    </div>
+
+    <!-- Botón flotante de recentrar (cuando hay tarjeta cerrada) -->
+    @if (!selectedPin()) {
+      <button
+        type="button"
+        class="map-fab app-pressable"
+        (click)="usarMiUbicacion()"
+        [disabled]="locating()"
+        aria-label="Recentrar en mi ubicación"
+      >
+        <ion-icon name="locate-outline" aria-hidden="true"></ion-icon>
+      </button>
+    }
+
+    <!-- Tarjeta flotante inferior al tocar un pin -->
+    @if (selectedPin(); as pin) {
+      @let imgUrl = pin.emprendimiento.imagenPrincipal | mediaUrl;
+      @let dist = formatDist(pin.distanciaKm);
+      <section class="pin-card app-enter" aria-label="Detalle de ubicación seleccionada">
+        <button
+          type="button"
+          class="pin-card__close app-pressable"
+          (click)="clearSelectedPin()"
+          aria-label="Cerrar tarjeta"
+        >
+          <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+        </button>
+
+        <div class="pin-card__top">
+          <div class="pin-card__thumb">
+            @if (imgUrl && !failedImages()[pin.ubicacionId]) {
+              <img
+                [src]="imgUrl"
+                [alt]="pin.emprendimiento.nombre"
+                (error)="markImageFailed(pin.ubicacionId)"
+              />
+            } @else {
+              <div class="app-media-placeholder">
+                <ion-icon name="storefront-outline" aria-hidden="true"></ion-icon>
+              </div>
+            }
+          </div>
+
+          <div class="pin-card__info">
+            <span class="app-badge">{{ pin.emprendimiento.categoria.nombre }}</span>
+            <h2 class="pin-card__title">{{ pin.emprendimiento.nombre }}</h2>
+            @if (pin.nombreSucursal) {
+              <p class="pin-card__sub">{{ pin.nombreSucursal }}</p>
+            }
+
+            <div class="pin-card__meta">
+              @if (pin.horarioTexto) {
+                <span class="pin-card__meta-item">
+                  <ion-icon name="time-outline" aria-hidden="true"></ion-icon>
+                  {{ pin.horarioTexto }}
+                </span>
+              }
+              @if (dist) {
+                <span class="pin-card__dist tabular-nums">{{ dist }}</span>
+              }
+            </div>
+          </div>
+        </div>
+
+        <div class="pin-card__actions">
+          <button type="button" class="app-btn app-btn--primary" (click)="verTienda(pin)">
+            <ion-icon name="storefront-outline" aria-hidden="true"></ion-icon>
+            Ver tienda
+          </button>
+          <a
+            class="app-btn app-btn--ghost"
+            [href]="comoLlegarUrl(pin)"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <ion-icon name="navigate-outline" aria-hidden="true"></ion-icon>
+            Cómo llegar
+          </a>
+        </div>
+      </section>
+    }
+  </div>
+</ion-content>

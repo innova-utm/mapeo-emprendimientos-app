@@ -1,0 +1,177 @@
+﻿<ion-header [translucent]="false">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/perfil" text="" aria-label="Volver"></ion-back-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <div class="visually-hidden" role="status" aria-live="polite">{{ anuncio() }}</div>
+
+  <main class="app-screen app-enter">
+    <h1 style="font-size: 28px; line-height: 1.15">
+      {{ modo() === 'login' ? 'Qué bueno verte de nuevo' : 'Crea tu cuenta' }}
+    </h1>
+    <p class="app-muted" style="margin: 8px 0 20px; font-size: 15px">
+      Sin contraseñas: te verificamos con un código por WhatsApp.
+    </p>
+
+    <ion-segment [value]="modo()" (ionChange)="cambiarModo($event.detail.value)" aria-label="Elige una opción">
+      <ion-segment-button value="login"><span>Iniciar sesión</span></ion-segment-button>
+      <ion-segment-button value="registro"><span>Crear cuenta</span></ion-segment-button>
+    </ion-segment>
+
+    @if (errorServidor(); as msg) {
+      <p class="app-card" style="margin-top: 16px; border-color: #f3c4c4; color: #b91c1c; font-size: 14px">{{ msg }}</p>
+    }
+
+    @if (paso() === 1) {
+      <form class="app-enter" style="margin-top: 20px" novalidate (submit)="$event.preventDefault(); pedirCodigo()">
+        <div class="app-field">
+          <label class="app-field__label" for="f-telefono">Tu celular</label>
+          <div style="display: flex; gap: 8px">
+            <span
+              class="app-field__control app-tabular"
+              style="width: auto; display: flex; align-items: center; background: #f3f1ec; font-weight: 600"
+              aria-hidden="true"
+              >+593</span
+            >
+            <input
+              id="f-telefono"
+              class="app-field__control app-tabular"
+              type="tel"
+              inputmode="tel"
+              autocomplete="tel-national"
+              placeholder="991234567"
+              maxlength="12"
+              [value]="telefono()"
+              [attr.aria-invalid]="err('telefono') ? 'true' : 'false'"
+              [attr.aria-describedby]="err('telefono') ? 'e-telefono' : 'h-telefono'"
+              (input)="setTelefono($any($event.target).value)"
+              (blur)="marcar('telefono')"
+            />
+          </div>
+          @if (err('telefono'); as m) {
+            <p id="e-telefono" class="app-field__error">{{ m }}</p>
+          } @else {
+            <p id="h-telefono" class="app-field__hint">Se guardará como <span class="app-tabular">{{ telefonoE164() }}</span></p>
+          }
+        </div>
+
+        @if (modo() === 'registro') {
+          <div class="app-field">
+            <label class="app-field__label" for="f-nombres">Nombres</label>
+            <input id="f-nombres" class="app-field__control" type="text" autocomplete="given-name" maxlength="100"
+              [value]="nombres()" [attr.aria-invalid]="err('nombres') ? 'true' : 'false'"
+              [attr.aria-describedby]="err('nombres') ? 'e-nombres' : null"
+              (input)="nombres.set($any($event.target).value)" (blur)="marcar('nombres')" />
+            @if (err('nombres'); as m) { <p id="e-nombres" class="app-field__error">{{ m }}</p> }
+          </div>
+          <div class="app-field">
+            <label class="app-field__label" for="f-apellidos">Apellidos</label>
+            <input id="f-apellidos" class="app-field__control" type="text" autocomplete="family-name" maxlength="100"
+              [value]="apellidos()" [attr.aria-invalid]="err('apellidos') ? 'true' : 'false'"
+              [attr.aria-describedby]="err('apellidos') ? 'e-apellidos' : null"
+              (input)="apellidos.set($any($event.target).value)" (blur)="marcar('apellidos')" />
+            @if (err('apellidos'); as m) { <p id="e-apellidos" class="app-field__error">{{ m }}</p> }
+          </div>
+          <div class="app-field">
+            <label class="app-field__label" for="f-correo">Correo <span class="app-muted">(opcional)</span></label>
+            <input id="f-correo" class="app-field__control" type="email" inputmode="email" autocomplete="email"
+              [value]="correo()" [attr.aria-invalid]="err('correo') ? 'true' : 'false'"
+              [attr.aria-describedby]="err('correo') ? 'e-correo' : null"
+              (input)="correo.set($any($event.target).value)" (blur)="marcar('correo')" />
+            @if (err('correo'); as m) { <p id="e-correo" class="app-field__error">{{ m }}</p> }
+          </div>
+
+          <fieldset class="app-card" style="margin: 0 0 16px; padding: 12px 16px" id="f-documentos" tabindex="-1">
+            <legend class="app-field__label" style="padding: 0 6px">Documentos legales</legend>
+            @if (legal.loading()) {
+              <p class="app-muted" style="font-size: 14px">Cargando documentos…</p>
+            } @else if (legal.error()) {
+              <p style="font-size: 14px; color: var(--app-danger)">No pudimos cargar los documentos.</p>
+              <button type="button" class="app-link" style="min-height: 44px" (click)="reintentarLegal()">Reintentar</button>
+            } @else {
+              @for (d of legal.documentos(); track d.id) {
+                <div style="padding: 8px 0; border-top: 1px solid var(--app-border)">
+                  <label style="display: flex; gap: 12px; align-items: flex-start; min-height: 44px">
+                    <input type="checkbox" style="width: 22px; height: 22px; margin-top: 1px; accent-color: #e85d3f; flex: none"
+                      [checked]="aceptados().has(d.id)" [disabled]="!leidos().has(d.id)"
+                      (change)="toggleDoc(d.id, $any($event.target).checked)" />
+                    <span style="font-size: 14px">He leído y acepto: <strong>{{ d.nombre }}</strong>
+                      <span class="app-muted app-tabular">(v{{ d.version }})</span></span>
+                  </label>
+                  <a class="app-link" style="display: inline-flex; align-items: center; min-height: 44px; font-size: 14px"
+                    [href]="d.contenidoUrl" target="_blank" rel="noopener" (click)="marcarLeido(d.id)">Leer documento</a>
+                  @if (!leidos().has(d.id)) {
+                    <span class="app-field__hint"> · Ábrelo para poder aceptar</span>
+                  }
+                </div>
+              }
+            }
+            @if (err('documentos'); as m) { <p class="app-field__error">{{ m }}</p> }
+          </fieldset>
+        }
+
+        <button class="app-btn app-btn--whatsapp" type="submit" [disabled]="enviando()">
+          @if (enviando()) { <ion-spinner name="crescent" aria-label="Enviando"></ion-spinner> }
+          <ion-icon name="logo-whatsapp" aria-hidden="true"></ion-icon>
+          Recibir código por WhatsApp
+        </button>
+      </form>
+    } @else {
+      <form class="app-enter" style="margin-top: 20px" novalidate (submit)="$event.preventDefault(); verificar()">
+        <div class="app-card" style="margin-bottom: 16px">
+          <p style="margin: 0 0 12px; font-size: 15px">
+            Abre WhatsApp y envía el mensaje para verificar <strong class="app-tabular">{{ telefonoE164() }}</strong>.
+          </p>
+          @if (solicitud(); as s) {
+            <a class="app-btn app-btn--whatsapp" [href]="s.enlaceWhatsapp" target="_blank" rel="noopener">
+              <ion-icon name="logo-whatsapp" aria-hidden="true"></ion-icon>
+              Abrir WhatsApp
+            </a>
+            <p class="app-field__hint">{{ s.mensaje }}</p>
+          }
+        </div>
+
+        <div class="app-field">
+          <label class="app-field__label" for="f-codigo">Código de 6 dígitos</label>
+          <input id="f-codigo" class="app-field__control app-tabular" type="text" inputmode="numeric"
+            autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" placeholder="······"
+            style="font-size: 26px; font-weight: 700; letter-spacing: 0.4em; text-align: center"
+            [value]="codigo()" [attr.aria-invalid]="err('codigo') ? 'true' : 'false'"
+            [attr.aria-describedby]="err('codigo') ? 'e-codigo' : 'h-codigo'"
+            (input)="setCodigo($any($event.target).value)" (blur)="marcar('codigo')" />
+          @if (err('codigo'); as m) {
+            <p id="e-codigo" class="app-field__error">{{ m }}</p>
+          } @else {
+            <p id="h-codigo" class="app-field__hint">
+              @if (restante() > 0) {
+                Vence en <span class="app-tabular">{{ expiracionTexto() }}</span>
+              } @else {
+                El código venció. Pide uno nuevo.
+              }
+            </p>
+          }
+        </div>
+
+        <button class="app-btn app-btn--primary" type="submit" [disabled]="enviando() || restante() === 0">
+          @if (enviando()) { <ion-spinner name="crescent" aria-label="Verificando"></ion-spinner> }
+          {{ modo() === 'registro' ? 'Crear mi cuenta' : 'Entrar' }}
+        </button>
+
+        <div style="display: flex; justify-content: space-between; margin-top: 8px">
+          <button type="button" class="app-link" style="min-height: 44px" (click)="volverAPaso1()">Cambiar número</button>
+          <button type="button" class="app-link" style="min-height: 44px" [disabled]="esperaReenvio() > 0 || enviando()" (click)="reenviar()">
+            @if (esperaReenvio() > 0) {
+              Reenviar en <span class="app-tabular">{{ esperaReenvio() }}</span> s
+            } @else {
+              Reenviar código
+            }
+          </button>
+        </div>
+      </form>
+    }
+  </main>
+</ion-content>

@@ -1,0 +1,300 @@
+<ion-header [translucent]="false" class="det-header">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/explorar" text=""></ion-back-button>
+    </ion-buttons>
+
+    <div class="header-actions" slot="end">
+      <button
+        type="button"
+        class="icon-action app-pressable"
+        (click)="compartir()"
+        aria-label="Compartir emprendimiento"
+      >
+        <ion-icon name="share-social-outline" aria-hidden="true"></ion-icon>
+      </button>
+      <button
+        type="button"
+        class="icon-action app-pressable"
+        (click)="toggleFavorito()"
+        aria-label="Guardar en favoritos"
+      >
+        <ion-icon name="heart-outline" aria-hidden="true"></ion-icon>
+      </button>
+      <button
+        type="button"
+        class="icon-action app-pressable"
+        (click)="reportar()"
+        aria-label="Reportar emprendimiento"
+      >
+        <ion-icon name="flag-outline" aria-hidden="true"></ion-icon>
+      </button>
+    </div>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <main class="app-screen">
+    @if (loading()) {
+      <ion-skeleton-text animated class="sk-hero"></ion-skeleton-text>
+      <ion-skeleton-text animated style="width: 35%; height: 18px; margin-top: 16px; border-radius: 6px"></ion-skeleton-text>
+      <ion-skeleton-text animated style="width: 80%; height: 26px; margin-top: 8px; border-radius: 6px"></ion-skeleton-text>
+      <ion-skeleton-text animated style="width: 100%; height: 90px; margin-top: 20px; border-radius: 14px"></ion-skeleton-text>
+    } @else if (error() || !emprendimiento()) {
+      <section class="app-empty-state app-enter">
+        <ion-icon name="storefront-outline" aria-hidden="true"></ion-icon>
+        <h2>No encontramos este emprendimiento</h2>
+        <p>Puede que ya no esté disponible o haya un problema de conexión.</p>
+        <button type="button" class="app-btn app-btn--primary" (click)="loadEmprendimiento()">
+          Reintentar
+        </button>
+      </section>
+    } @else if (emprendimiento(); as emp) {
+      <!-- Galería deslizable 4:3 -->
+      <section class="hero-gallery app-enter" aria-label="Galería de fotos del emprendimiento">
+        @if (galeria().length > 0) {
+          @for (img of galeria(); track img) {
+            <div class="hero-gallery__slide">
+              @if (!failedImages()[img] && (img | mediaUrl); as resolved) {
+                <img
+                  [src]="resolved"
+                  [alt]="emp.nombre"
+                  loading="lazy"
+                  (error)="markImageFailed(img)"
+                />
+              } @else {
+                <div class="app-media-placeholder">
+                  <ion-icon name="storefront-outline" aria-hidden="true"></ion-icon>
+                  <span>Sin foto</span>
+                </div>
+              }
+            </div>
+          }
+        } @else {
+          <div class="hero-gallery__slide">
+            <div class="app-media-placeholder">
+              <ion-icon name="storefront-outline" aria-hidden="true"></ion-icon>
+              <span>Sin foto principal</span>
+            </div>
+          </div>
+        }
+      </section>
+
+      <!-- Encabezado principal -->
+      <section class="hero-info app-enter">
+        <div class="hero-info__row">
+          <span class="app-badge">{{ emp.categoria.nombre }}</span>
+          <span class="app-rating">
+            <ion-icon name="star" aria-hidden="true"></ion-icon>
+            @if (emp.totalResenas > 0) {
+              <span>{{ emp.calificacionPromedio.toFixed(1) }}</span>
+              <span class="app-muted">({{ emp.totalResenas }})</span>
+            } @else {
+              <span class="app-muted">Sin reseñas aún</span>
+            }
+          </span>
+        </div>
+
+        <h1 class="hero-title">{{ emp.nombre }}</h1>
+
+        @if (emp.descripcion) {
+          <p class="hero-desc">{{ emp.descripcion }}</p>
+        }
+
+        @if (whatsappUrl(); as waUrl) {
+          <a
+            class="app-btn app-btn--whatsapp"
+            style="margin-top: 14px"
+            [href]="waUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <ion-icon name="logo-whatsapp" aria-hidden="true"></ion-icon>
+            Escribir por WhatsApp
+          </a>
+        }
+      </section>
+
+      <!-- 1. Catálogo de productos -->
+      <h2 class="app-section-label">Catálogo de productos</h2>
+      @if (productosLoading()) {
+        <div class="prod-grid">
+          @for (s of skeletonProd; track s) {
+            <div class="prod-card">
+              <ion-skeleton-text animated class="prod-card__media"></ion-skeleton-text>
+              <div class="prod-card__body">
+                <ion-skeleton-text animated style="width: 80%; height: 14px; border-radius: 6px"></ion-skeleton-text>
+                <ion-skeleton-text animated style="width: 45%; height: 16px; margin-top: 8px; border-radius: 6px"></ion-skeleton-text>
+              </div>
+            </div>
+          }
+        </div>
+      } @else if (productos().length === 0) {
+        <div class="app-card">
+          <p class="app-muted" style="margin: 0; font-size: 14px">
+            Este emprendimiento aún no ha publicado productos en su catálogo.
+          </p>
+        </div>
+      } @else {
+        <div class="prod-grid">
+          @for (prod of productos(); track prod.id) {
+            @let imgUrl = prod.imagenPrincipal | mediaUrl;
+            @let pInfo = priceInfo(prod);
+            <article
+              class="prod-card app-pressable"
+              role="button"
+              tabindex="0"
+              (click)="openProducto(prod)"
+              (keydown.enter)="openProducto(prod)"
+            >
+              <div class="prod-card__media">
+                @if (imgUrl && !failedImages()[prod.id]) {
+                  <img
+                    [src]="imgUrl"
+                    [alt]="prod.nombre"
+                    loading="lazy"
+                    (error)="markImageFailed(prod.id)"
+                  />
+                } @else {
+                  <div class="app-media-placeholder">
+                    <ion-icon name="image-outline" aria-hidden="true"></ion-icon>
+                  </div>
+                }
+              </div>
+              <div class="prod-card__body">
+                <h3 class="prod-card__title">{{ prod.nombre }}</h3>
+                <span
+                  class="prod-card__price tabular-nums"
+                  [class.prod-card__price--quote]="pInfo.isQuote"
+                >
+                  {{ pInfo.label }}
+                </span>
+              </div>
+            </article>
+          }
+        </div>
+      }
+
+      <!-- 2. Ubicaciones y horarios -->
+      <h2 class="app-section-label">Ubicaciones y horarios</h2>
+      @if (ubicacionesActivas().length === 0) {
+        <div class="app-card">
+          <p class="app-muted" style="margin: 0; font-size: 14px">
+            Atención bajo pedido o sin local físico registrado.
+          </p>
+        </div>
+      } @else {
+        <div class="loc-list">
+          @for (loc of ubicacionesActivas(); track loc.id) {
+            <article class="app-card loc-card">
+              <div class="loc-card__head">
+                <ion-icon name="location-outline" aria-hidden="true"></ion-icon>
+                <div>
+                  <h3 class="loc-card__name">{{ loc.nombreSucursal || 'Local principal' }}</h3>
+                  <p class="loc-card__addr">{{ loc.direccion }}</p>
+                  @if (loc.referencia) {
+                    <p class="loc-card__ref">Ref.: {{ loc.referencia }}</p>
+                  }
+                  <p class="loc-card__zone">
+                    {{ loc.canton.nombre }}, {{ loc.provincia.nombre }}
+                  </p>
+                </div>
+              </div>
+
+              @if (loc.horarioTexto) {
+                <p class="loc-card__hours">
+                  <ion-icon name="time-outline" aria-hidden="true"></ion-icon>
+                  <span>{{ loc.horarioTexto }}</span>
+                </p>
+              }
+
+              <a
+                class="app-btn app-btn--ghost loc-card__btn"
+                [href]="comoLlegarUrl(loc.latitud, loc.longitud)"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <ion-icon name="navigate-outline" aria-hidden="true"></ion-icon>
+                Cómo llegar
+              </a>
+            </article>
+          }
+        </div>
+      }
+
+      <!-- 3. Historia y redes sociales -->
+      @if (emp.historia || emp.redesSociales.length > 0) {
+        <h2 class="app-section-label">Historia y redes sociales</h2>
+        <section class="app-card">
+          @if (emp.historia) {
+            <p class="story-text">{{ emp.historia }}</p>
+          }
+          @if (emp.redesSociales.length > 0) {
+            <div class="social-row">
+              @for (red of emp.redesSociales; track red.id) {
+                <a
+                  class="social-chip app-pressable"
+                  [href]="red.url"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <ion-icon [name]="socialIcon(red.plataforma)" aria-hidden="true"></ion-icon>
+                  <span>{{ red.plataforma }}</span>
+                </a>
+              }
+            </div>
+          }
+        </section>
+      }
+
+      <!-- 4. Reseñas -->
+      <h2 class="app-section-label">Reseñas ({{ emp.totalResenas }})</h2>
+      <section class="app-card">
+        @if (resenasLoading() && resenas().length === 0) {
+          <ion-skeleton-text animated style="width: 50%; height: 16px; border-radius: 6px"></ion-skeleton-text>
+          <ion-skeleton-text animated style="width: 100%; height: 42px; margin-top: 10px; border-radius: 6px"></ion-skeleton-text>
+        } @else if (resenas().length === 0) {
+          <div class="reviews-empty">
+            <ion-icon name="chatbubble-ellipses-outline" aria-hidden="true"></ion-icon>
+            <p>Aún no hay reseñas. Sé el primero cuando hagas tu pedido.</p>
+          </div>
+        } @else {
+          <div class="reviews-list">
+            @for (rev of resenas(); track rev.id) {
+              <article class="review-item">
+                <div class="review-item__head">
+                  <strong>{{ rev.autorNombre }}</strong>
+                  <span class="review-item__date">{{ formatDate(rev.fechaCreacion) }}</span>
+                </div>
+                <div class="review-stars" [attr.aria-label]="rev.valoracion + ' de 5 estrellas'">
+                  @for (s of starsArray; track s) {
+                    <ion-icon
+                      name="star"
+                      [class.review-stars--dim]="s > rev.valoracion"
+                      aria-hidden="true"
+                    ></ion-icon>
+                  }
+                </div>
+                @if (rev.comentario) {
+                  <p class="review-item__text">{{ rev.comentario }}</p>
+                }
+              </article>
+            }
+          </div>
+
+          @if (resenasPage() < resenasTotalPages()) {
+            <button
+              type="button"
+              class="app-btn app-btn--ghost"
+              style="margin-top: 14px"
+              [disabled]="resenasLoading()"
+              (click)="loadMoreResenas()"
+            >
+              {{ resenasLoading() ? 'Cargando...' : 'Ver más reseñas' }}
+            </button>
+          }
+        }
+      </section>
+    }
+  </main>
+</ion-content>

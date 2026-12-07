@@ -1,0 +1,112 @@
+﻿<ion-header [translucent]="false">
+  <ion-toolbar><ion-title>Perfil</ion-title></ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <main class="app-screen app-enter">
+    @if (auth.isAuthenticated()) {
+      @if (auth.currentUser(); as u) {
+        <section class="app-card" style="display: flex; gap: 14px; align-items: center">
+          <ion-icon name="person-circle-outline" aria-hidden="true" style="font-size: 56px; color: var(--ion-color-primary); flex: none"></ion-icon>
+          <div style="min-width: 0; flex: 1">
+            <h1 style="font-size: 20px; overflow-wrap: anywhere">{{ u.nombres }} {{ u.apellidos }}</h1>
+            <p class="app-muted app-tabular" style="margin: 2px 0 8px; font-size: 14px">
+              {{ u.telefono }}
+              @if (u.telefonoVerificado) { · Verificado } @else { · Sin verificar }
+            </p>
+            <span class="app-badge">{{ rolTexto() }}</span>
+          </div>
+        </section>
+      } @else {
+        <section class="app-card" aria-busy="true" aria-label="Cargando perfil">
+          <div style="height: 20px; width: 60%; background: #f3f1ec; border-radius: 6px"></div>
+          <div style="height: 14px; width: 40%; background: #f3f1ec; border-radius: 6px; margin-top: 10px"></div>
+        </section>
+      }
+
+      <h2 class="app-section-label">Mi cuenta</h2>
+      <section class="app-card app-card--flush">
+        <button type="button" class="app-row app-pressable" (click)="editarPerfil()" [disabled]="!auth.currentUser()">
+          <ion-icon name="pencil-outline" aria-hidden="true"></ion-icon>
+          <span class="app-row__text">Editar perfil</span>
+          <ion-icon name="chevron-forward" aria-hidden="true"></ion-icon>
+        </button>
+        @for (p of proximamente; track p.titulo) {
+          <button type="button" class="app-row" disabled aria-disabled="true">
+            <ion-icon [name]="p.icono" aria-hidden="true"></ion-icon>
+            <span class="app-row__text">{{ p.titulo }}</span>
+            <span class="app-badge app-badge--soon">Próximamente</span>
+          </button>
+        }
+        @if (esConsumidor()) {
+          <button type="button" class="app-row" disabled aria-disabled="true">
+            <ion-icon name="storefront-outline" aria-hidden="true"></ion-icon>
+            <span class="app-row__text">Registrar mi emprendimiento</span>
+            <span class="app-badge app-badge--soon">Próximamente</span>
+          </button>
+        }
+      </section>
+    } @else {
+      <section class="app-card" style="text-align: center; padding: 28px 20px">
+        <ion-icon name="person-circle-outline" aria-hidden="true" style="font-size: 56px; color: var(--ion-color-primary)"></ion-icon>
+        <h1 style="font-size: 22px; margin-top: 8px">¡Bienvenido!</h1>
+        <p class="app-muted" style="margin: 8px 0 20px; font-size: 15px">
+          Entra para comprar, guardar tus favoritos y registrar tu emprendimiento. Explorar es gratis y no necesitas cuenta.
+        </p>
+        <a class="app-btn app-btn--primary" routerLink="/auth">Iniciar sesión</a>
+        <a class="app-btn app-btn--ghost" style="margin-top: 8px" routerLink="/auth" [queryParams]="{ modo: 'registro' }">Crear cuenta</a>
+      </section>
+    }
+
+    <h2 class="app-section-label">Legal y privacidad</h2>
+    <section class="app-card app-card--flush">
+      @if (legal.loading()) {
+        <p class="app-muted" style="padding: 16px; margin: 0; font-size: 14px">Cargando documentos…</p>
+      } @else if (legal.error()) {
+        <button type="button" class="app-row app-pressable" (click)="legal.load(true)">
+          <span class="app-row__text">No pudimos cargar los documentos. Toca para reintentar.</span>
+        </button>
+      } @else {
+        @for (d of legal.documentos(); track d.id) {
+          <a class="app-row app-pressable" [href]="d.contenidoUrl" target="_blank" rel="noopener">
+            <ion-icon [name]="tipoIcono(d.tipo)" aria-hidden="true"></ion-icon>
+            <span class="app-row__text">{{ d.nombre }}<span class="app-row__sub app-tabular">Versión {{ d.version }}</span></span>
+            <ion-icon name="chevron-forward" aria-hidden="true"></ion-icon>
+          </a>
+        }
+      }
+      @if (auth.isAuthenticated()) {
+        <button type="button" class="app-row app-row--danger app-pressable" (click)="confirmarEliminar.set(true)">
+          <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
+          <span class="app-row__text">Eliminar mi cuenta</span>
+        </button>
+      }
+    </section>
+
+    @if (auth.isAuthenticated()) {
+      <button type="button" class="app-btn app-btn--ghost app-pressable" style="margin-top: 24px" (click)="cerrarSesion()">
+        <ion-icon name="log-out-outline" aria-hidden="true" style="font-size: 20px"></ion-icon>
+        Cerrar sesión
+      </button>
+    }
+  </main>
+
+  <ion-modal class="app-sheet" [isOpen]="confirmarEliminar()" [breakpoints]="[0, 0.75]" [initialBreakpoint]="0.75" (didDismiss)="confirmarEliminar.set(false)">
+    <ng-template>
+      <div class="app-screen" style="padding-top: 20px">
+        <h2 style="font-size: 20px">Eliminar mi cuenta</h2>
+        <p style="font-size: 15px; margin: 12px 0 8px">Queremos que sepas exactamente qué pasa:</p>
+        <ul style="font-size: 14px; padding-left: 20px; margin: 0 0 12px; display: grid; gap: 6px">
+          <li>Se eliminan tu perfil, tu teléfono, tu correo y tus favoritos.</li>
+          <li>Esta acción no se puede deshacer.</li>
+          <li>Puede quedar información que la ley nos obligue a conservar (por ejemplo, registros de pedidos).</li>
+        </ul>
+        <p class="app-muted" style="font-size: 14px; margin: 0 0 16px">
+          Por ahora la eliminación se gestiona con nuestro equipo: te escribimos para confirmar que eres tú y la completamos.
+        </p>
+        <a class="app-btn app-btn--danger" [href]="mailtoEliminar()">Solicitar eliminación por correo</a>
+        <button type="button" class="app-btn app-btn--ghost" style="margin-top: 8px" (click)="confirmarEliminar.set(false)">Mejor no, volver</button>
+      </div>
+    </ng-template>
+  </ion-modal>
+</ion-content>

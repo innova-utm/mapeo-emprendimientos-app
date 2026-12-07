@@ -1,0 +1,356 @@
+<ion-header [translucent]="false" class="explorar-header">
+  <ion-toolbar class="explorar-toolbar">
+    <div class="search-row">
+      <ion-searchbar
+        class="explorar-search"
+        [value]="searchQuery()"
+        [debounce]="350"
+        [placeholder]="
+          mode() === 'emprendimientos'
+            ? 'Buscar emprendimientos cerca de ti...'
+            : 'Buscar productos locales...'
+        "
+        (ionInput)="onSearchInput($event)"
+        (ionClear)="onSearchClear()"
+      ></ion-searchbar>
+
+      <button
+        type="button"
+        class="filter-btn app-pressable"
+        [class.filter-btn--active]="activeFilterCount() > 0"
+        (click)="openFilters()"
+        aria-label="Abrir filtros"
+      >
+        <ion-icon name="options-outline" aria-hidden="true"></ion-icon>
+        @if (activeFilterCount() > 0) {
+          <span class="filter-badge tabular-nums">{{ activeFilterCount() }}</span>
+        }
+      </button>
+    </div>
+
+    <div class="segment-wrap">
+      <ion-segment [value]="mode()" (ionChange)="onSegmentChange($event)" mode="md">
+        <ion-segment-button value="emprendimientos">
+          <ion-label>Emprendimientos</ion-label>
+        </ion-segment-button>
+        <ion-segment-button value="productos">
+          <ion-label>Productos</ion-label>
+        </ion-segment-button>
+      </ion-segment>
+    </div>
+
+    <div class="app-chips-rail" role="tablist" aria-label="Categorías">
+      <button
+        type="button"
+        class="app-chip"
+        [class.app-chip--active]="selectedCategoryId() === null"
+        (click)="onCategorySelect(null)"
+      >
+        Todas
+      </button>
+      @for (cat of activeCategories(); track cat.id) {
+        <button
+          type="button"
+          class="app-chip"
+          [class.app-chip--active]="selectedCategoryId() === cat.id"
+          (click)="onCategorySelect(cat.id)"
+        >
+          {{ cat.nombre }}
+        </button>
+      }
+    </div>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <ion-refresher slot="fixed" (ionRefresh)="onRefresh($event)">
+    <ion-refresher-content pullingText="Desliza para actualizar"></ion-refresher-content>
+  </ion-refresher>
+
+  <main class="app-screen">
+    @if (mode() === 'emprendimientos') {
+      @if (empLoading()) {
+        <div class="emp-list">
+          @for (item of skeletonEmp; track item) {
+            <article class="emp-card">
+              <ion-skeleton-text animated class="emp-card__media"></ion-skeleton-text>
+              <div class="emp-card__body">
+                <ion-skeleton-text animated style="width: 38%; height: 14px; border-radius: 6px"></ion-skeleton-text>
+                <ion-skeleton-text animated style="width: 74%; height: 20px; margin-top: 8px; border-radius: 6px"></ion-skeleton-text>
+                <ion-skeleton-text animated style="width: 45%; height: 14px; margin-top: 10px; border-radius: 6px"></ion-skeleton-text>
+              </div>
+            </article>
+          }
+        </div>
+      } @else if (empError()) {
+        <section class="app-empty-state app-enter">
+          <ion-icon name="compass-outline" aria-hidden="true"></ion-icon>
+          <h2>No pudimos cargar los negocios</h2>
+          <p>Verifica que tu conexión esté activa e intenta nuevamente.</p>
+          <button type="button" class="app-btn app-btn--primary" (click)="reloadCurrent()">Reintentar</button>
+        </section>
+      } @else if (emprendimientos().length === 0) {
+        <section class="app-empty-state app-enter">
+          <ion-icon name="storefront-outline" aria-hidden="true"></ion-icon>
+          <h2>Sin resultados por aquí</h2>
+          <p>No encontramos emprendimientos con esa búsqueda o filtros.</p>
+          @if (hasAnyFilter()) {
+            <button type="button" class="app-btn app-btn--primary" (click)="clearAllFilters()">
+              Limpiar filtros
+            </button>
+          }
+        </section>
+      } @else {
+        <div class="emp-list">
+          @for (emp of emprendimientos(); track emp.id) {
+            @let imgUrl = emp.imagenPrincipal | mediaUrl;
+            @let dist = formatDist(emp.distanciaKm);
+            <article
+              class="emp-card app-pressable app-enter"
+              role="button"
+              tabindex="0"
+              (click)="openEmprendimiento(emp)"
+              (keydown.enter)="openEmprendimiento(emp)"
+            >
+              <div class="emp-card__media">
+                @if (imgUrl && !failedImages()[emp.id]) {
+                  <img
+                    [src]="imgUrl"
+                    [alt]="emp.nombre"
+                    loading="lazy"
+                    (error)="markImageFailed(emp.id)"
+                  />
+                } @else {
+                  <div class="app-media-placeholder">
+                    <ion-icon name="storefront-outline" aria-hidden="true"></ion-icon>
+                    <span>Sin foto</span>
+                  </div>
+                }
+                <span class="emp-card__cat">{{ emp.categoria.nombre }}</span>
+              </div>
+
+              <div class="emp-card__body">
+                <h2 class="emp-card__title">{{ emp.nombre }}</h2>
+                <div class="emp-card__meta">
+                  <span class="app-rating">
+                    <ion-icon name="star" aria-hidden="true"></ion-icon>
+                    @if (emp.totalResenas > 0) {
+                      <span>{{ emp.calificacionPromedio.toFixed(1) }}</span>
+                      <span class="app-muted">({{ emp.totalResenas }})</span>
+                    } @else {
+                      <span class="app-muted">Nuevo</span>
+                    }
+                  </span>
+                  @if (dist) {
+                    <span class="emp-card__dist tabular-nums">
+                      <ion-icon name="location-outline" aria-hidden="true"></ion-icon>
+                      {{ dist }}
+                    </span>
+                  }
+                </div>
+              </div>
+            </article>
+          }
+        </div>
+      }
+    } @else {
+      @if (prodLoading()) {
+        <div class="prod-grid">
+          @for (item of skeletonProd; track item) {
+            <article class="prod-card">
+              <ion-skeleton-text animated class="prod-card__media"></ion-skeleton-text>
+              <div class="prod-card__body">
+                <ion-skeleton-text animated style="width: 85%; height: 15px; border-radius: 6px"></ion-skeleton-text>
+                <ion-skeleton-text animated style="width: 52%; height: 16px; margin-top: 8px; border-radius: 6px"></ion-skeleton-text>
+              </div>
+            </article>
+          }
+        </div>
+      } @else if (prodError()) {
+        <section class="app-empty-state app-enter">
+          <ion-icon name="pricetag-outline" aria-hidden="true"></ion-icon>
+          <h2>No pudimos cargar los productos</h2>
+          <p>Revisa tu conexión e intenta nuevamente.</p>
+          <button type="button" class="app-btn app-btn--primary" (click)="reloadCurrent()">Reintentar</button>
+        </section>
+      } @else if (productos().length === 0) {
+        <section class="app-empty-state app-enter">
+          <ion-icon name="pricetag-outline" aria-hidden="true"></ion-icon>
+          <h2>No hay productos con esos filtros</h2>
+          <p>Prueba cambiando el rango de precio o quitando algunos filtros.</p>
+          @if (hasAnyFilter()) {
+            <button type="button" class="app-btn app-btn--primary" (click)="clearAllFilters()">
+              Limpiar filtros
+            </button>
+          }
+        </section>
+      } @else {
+        <div class="prod-grid">
+          @for (prod of productos(); track prod.id) {
+            @let imgUrl = prod.imagenPrincipal | mediaUrl;
+            @let pInfo = priceInfo(prod);
+            <article
+              class="prod-card app-pressable app-enter"
+              role="button"
+              tabindex="0"
+              (click)="openProducto(prod)"
+              (keydown.enter)="openProducto(prod)"
+            >
+              <div class="prod-card__media">
+                @if (imgUrl && !failedImages()[prod.id]) {
+                  <img
+                    [src]="imgUrl"
+                    [alt]="prod.nombre"
+                    loading="lazy"
+                    (error)="markImageFailed(prod.id)"
+                  />
+                } @else {
+                  <div class="app-media-placeholder">
+                    <ion-icon name="image-outline" aria-hidden="true"></ion-icon>
+                  </div>
+                }
+              </div>
+
+              <div class="prod-card__body">
+                <h2 class="prod-card__title">{{ prod.nombre }}</h2>
+                <span
+                  class="prod-card__price tabular-nums"
+                  [class.prod-card__price--quote]="pInfo.isQuote"
+                >
+                  {{ pInfo.label }}
+                </span>
+              </div>
+            </article>
+          }
+        </div>
+      }
+    }
+  </main>
+
+  <ion-infinite-scroll [disabled]="!canLoadMore()" (ionInfinite)="onInfinite($event)">
+    <ion-infinite-scroll-content loadingSpinner="crescent"></ion-infinite-scroll-content>
+  </ion-infinite-scroll>
+
+  <!-- Modal bottom sheet de filtros -->
+  <ion-modal
+    [isOpen]="filterModalOpen()"
+    (didDismiss)="closeFilters()"
+    [breakpoints]="[0, 0.72, 0.92]"
+    [initialBreakpoint]="0.72"
+    cssClass="app-sheet"
+  >
+    <ng-template>
+      <div class="filter-sheet">
+        <div class="filter-sheet__head">
+          <h2>Filtros</h2>
+          <button
+            type="button"
+            class="filter-sheet__close app-pressable"
+            (click)="closeFilters()"
+            aria-label="Cerrar filtros"
+          >
+            <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+          </button>
+        </div>
+
+        <div class="filter-sheet__body">
+          @if (mode() === 'emprendimientos') {
+            <label class="app-field">
+              <span class="app-field__label">Ordenar por</span>
+              <select class="app-field__control" [(ngModel)]="draftOrden" name="draftOrden">
+                <option value="recientes">Recientes</option>
+                <option value="calificacion">Mejor calificados</option>
+                <option value="proximidad">Más cercanos (usa GPS)</option>
+              </select>
+            </label>
+
+            <label class="app-field">
+              <span class="app-field__label">Provincia</span>
+              <select
+                class="app-field__control"
+                [(ngModel)]="draftProvinciaId"
+                (ngModelChange)="onDraftProvinciaChange()"
+                name="draftProvinciaId"
+              >
+                <option value="">Todas las provincias</option>
+                @for (prov of provincias(); track prov.id) {
+                  <option [value]="prov.id">{{ prov.nombre }}</option>
+                }
+              </select>
+            </label>
+
+            <label class="app-field">
+              <span class="app-field__label">Cantón</span>
+              <select
+                class="app-field__control"
+                [(ngModel)]="draftCantonId"
+                [disabled]="!draftProvinciaId || loadingCantones()"
+                name="draftCantonId"
+              >
+                <option value="">
+                  {{ loadingCantones() ? 'Cargando cantones...' : 'Todos los cantones' }}
+                </option>
+                @for (canton of cantonesDraft(); track canton.id) {
+                  <option [value]="canton.id">{{ canton.nombre }}</option>
+                }
+              </select>
+            </label>
+          } @else {
+            <label class="app-field">
+              <span class="app-field__label">Categoría</span>
+              <select
+                class="app-field__control"
+                [(ngModel)]="draftProdCategoriaId"
+                name="draftProdCategoriaId"
+              >
+                <option value="">Todas las categorías</option>
+                @for (cat of categoriasProducto(); track cat.id) {
+                  <option [value]="cat.id">{{ cat.nombre }}</option>
+                }
+              </select>
+            </label>
+
+            <div class="price-row">
+              <label class="app-field">
+                <span class="app-field__label">Precio mín. ($)</span>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.5"
+                  inputmode="decimal"
+                  class="app-field__control tabular-nums"
+                  placeholder="0.00"
+                  [(ngModel)]="draftPrecioMin"
+                  name="draftPrecioMin"
+                />
+              </label>
+
+              <label class="app-field">
+                <span class="app-field__label">Precio máx. ($)</span>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.5"
+                  inputmode="decimal"
+                  class="app-field__control tabular-nums"
+                  placeholder="50.00"
+                  [(ngModel)]="draftPrecioMax"
+                  name="draftPrecioMax"
+                />
+              </label>
+            </div>
+          }
+        </div>
+
+        <div class="filter-sheet__actions">
+          <button type="button" class="app-btn app-btn--ghost" (click)="resetModalFilters()">
+            Limpiar
+          </button>
+          <button type="button" class="app-btn app-btn--primary" (click)="applyFilters()">
+            Aplicar filtros
+          </button>
+        </div>
+      </div>
+    </ng-template>
+  </ion-modal>
+</ion-content>

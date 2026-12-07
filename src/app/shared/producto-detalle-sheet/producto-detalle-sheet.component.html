@@ -1,0 +1,144 @@
+<ion-content class="sheet-content">
+  <div class="sheet-shell">
+    <div class="sheet-head">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <button type="button" class="sheet-close app-pressable" (click)="dismiss()" aria-label="Cerrar detalle">
+        <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+      </button>
+    </div>
+
+    @if (loading() && !producto()) {
+      <div class="sheet-body">
+        <ion-skeleton-text animated class="sk-photo"></ion-skeleton-text>
+        <ion-skeleton-text animated style="width: 70%; height: 22px; margin-top: 16px; border-radius: 6px"></ion-skeleton-text>
+        <ion-skeleton-text animated style="width: 100%; height: 14px; margin-top: 10px; border-radius: 6px"></ion-skeleton-text>
+        <ion-skeleton-text animated style="width: 100%; height: 56px; margin-top: 16px; border-radius: 12px"></ion-skeleton-text>
+      </div>
+    } @else if (error() && !producto()) {
+      <div class="sheet-body">
+        <div class="app-empty-state">
+          <ion-icon name="image-outline" aria-hidden="true"></ion-icon>
+          <h2>No pudimos cargar el producto</h2>
+          <p>Revisa tu conexión e intenta nuevamente.</p>
+          <button type="button" class="app-btn" (click)="dismiss()">Cerrar</button>
+        </div>
+      </div>
+    } @else if (producto(); as prod) {
+      <div class="sheet-body">
+        <!-- Galería 1:1 -->
+        <div class="gallery" aria-label="Fotos del producto">
+          @if (imagenes().length > 0) {
+            @for (img of imagenes(); track img) {
+              <div class="gallery__slide">
+                @if (!failedImages()[img] && (img | mediaUrl); as resolved) {
+                  <img [src]="resolved" [alt]="prod.nombre" loading="lazy" (error)="markImageFailed(img)" />
+                } @else {
+                  <div class="app-media-placeholder">
+                    <ion-icon name="image-outline" aria-hidden="true"></ion-icon>
+                    <span>Sin foto</span>
+                  </div>
+                }
+              </div>
+            }
+          } @else {
+            <div class="gallery__slide">
+              <div class="app-media-placeholder">
+                <ion-icon name="image-outline" aria-hidden="true"></ion-icon>
+                <span>Sin foto disponible</span>
+              </div>
+            </div>
+          }
+        </div>
+
+        <div class="prod-header">
+          <span class="app-badge">{{ prod.categoria.nombre }}</span>
+          <h2 class="prod-title">{{ prod.nombre }}</h2>
+          @if (showStoreLink && prod.emprendimiento) {
+            <button type="button" class="store-link app-pressable" (click)="irATienda()">
+              <ion-icon name="storefront-outline" aria-hidden="true"></ion-icon>
+              <span>{{ prod.emprendimiento.nombre }}</span>
+            </button>
+          }
+        </div>
+
+        @if (prod.descripcion) {
+          <p class="prod-desc">{{ prod.descripcion }}</p>
+        }
+
+        <!-- Presentaciones -->
+        <section class="pres-section">
+          <h3 class="pres-heading">Elige una presentación</h3>
+          @if (presentacionesActivas().length > 0) {
+            <div class="pres-list" role="radiogroup" aria-label="Presentaciones disponibles">
+              @for (pres of presentacionesActivas(); track pres.id) {
+                @let isSelected = selectedPresentacion()?.id === pres.id;
+                <button
+                  type="button"
+                  role="radio"
+                  [attr.aria-checked]="isSelected"
+                  class="pres-option app-pressable"
+                  [class.pres-option--active]="isSelected"
+                  (click)="selectPresentacion(pres.id)"
+                >
+                  <div class="pres-option__info">
+                    <span class="pres-option__name">{{ pres.nombre }}</span>
+                    @if (pres.descripcion) {
+                      <span class="pres-option__desc">{{ pres.descripcion }}</span>
+                    }
+                  </div>
+                  <div class="pres-option__right">
+                    <span
+                      class="pres-option__price tabular-nums"
+                      [class.pres-option__price--quote]="pres.requiereCotizacion || pres.precio === null || pres.precio === undefined"
+                    >
+                      {{ formatPresentacionPrice(pres) }}
+                    </span>
+                    @if (isSelected) {
+                      <ion-icon name="checkmark-circle" class="pres-option__check" aria-hidden="true"></ion-icon>
+                    }
+                  </div>
+                </button>
+              }
+            </div>
+          } @else {
+            <p class="app-muted" style="font-size: 14px">Este producto aún no tiene presentaciones activas.</p>
+          }
+        </section>
+      </div>
+
+      <!-- Barra fija inferior: Cantidad + CTA -->
+      <div class="sheet-footer">
+        <div class="qty-control" aria-label="Cantidad">
+          <button
+            type="button"
+            class="qty-btn app-pressable"
+            (click)="decCantidad()"
+            [disabled]="cantidad() <= 1"
+            aria-label="Disminuir cantidad"
+          >
+            <ion-icon name="remove-outline" aria-hidden="true"></ion-icon>
+          </button>
+          <span class="qty-value tabular-nums">{{ cantidad() }}</span>
+          <button
+            type="button"
+            class="qty-btn app-pressable"
+            (click)="incCantidad()"
+            aria-label="Aumentar cantidad"
+          >
+            <ion-icon name="add-outline" aria-hidden="true"></ion-icon>
+          </button>
+        </div>
+
+        <button
+          type="button"
+          class="app-btn app-btn--primary cta-btn"
+          [disabled]="!selectedPresentacion()"
+          (click)="addToCart()"
+        >
+          <ion-icon name="bag-add-outline" aria-hidden="true"></ion-icon>
+          <span>Agregar · <strong class="tabular-nums">{{ totalLabel() }}</strong></span>
+        </button>
+      </div>
+    }
+  </div>
+</ion-content>

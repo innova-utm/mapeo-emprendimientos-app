@@ -1,13 +1,20 @@
-import type { Routes } from '@angular/router';
+﻿import type { Routes } from '@angular/router';
+
+import { tabsRoutes } from './tabs/tabs.routes';
 
 export const routes: Routes = [
+  ...tabsRoutes,
   {
-    path: 'home',
-    loadComponent: () => import('./home/home.page').then((m) => m.HomePage),
+    path: 'emprendimiento/:slugOrId',
+    loadComponent: () =>
+      import('./emprendimiento/emprendimiento-detalle.page').then(
+        (m) => m.EmprendimientoDetallePage,
+      ),
   },
   {
-    path: '',
-    redirectTo: 'home',
-    pathMatch: 'full',
+    path: 'auth',
+    loadComponent: () => import('./auth/auth.page').then((m) => m.AuthPage),
   },
+  { path: '', redirectTo: 'tabs/explorar', pathMatch: 'full' },
+  { path: '**', redirectTo: 'tabs/explorar' },
 ];

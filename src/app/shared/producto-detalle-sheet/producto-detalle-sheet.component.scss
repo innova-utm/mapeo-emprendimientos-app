@@ -1,0 +1,240 @@
+.sheet-content {
+  --background: var(--app-bg);
+}
+
+.sheet-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  padding-bottom: calc(88px + env(safe-area-inset-bottom));
+}
+
+.sheet-head {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 16px 6px;
+  background: var(--app-bg);
+}
+
+.sheet-handle {
+  width: 38px;
+  height: 4px;
+  border-radius: 999px;
+  background: #d6d3cb;
+}
+
+.sheet-close {
+  position: absolute;
+  right: 12px;
+  top: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  color: var(--app-ink);
+  font-size: 20px;
+}
+
+.sheet-body {
+  padding: 8px 16px 16px;
+}
+
+.sk-photo {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  max-height: 280px;
+  border-radius: 14px;
+}
+
+.gallery {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  border-radius: 14px;
+}
+.gallery::-webkit-scrollbar { display: none; }
+
+.gallery__slide {
+  flex: 0 0 100%;
+  scroll-snap-align: start;
+  aspect-ratio: 1 / 1;
+  max-height: 290px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--app-border);
+  background: #f3f1ec;
+}
+.gallery__slide img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.prod-header {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.prod-title {
+  font-size: 21px;
+  line-height: 1.25;
+}
+
+.store-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--ion-color-primary);
+  font: 600 14px/1.2 var(--app-font-body);
+}
+
+.prod-desc {
+  margin: 10px 0 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--app-muted);
+}
+
+.pres-section {
+  margin-top: 18px;
+}
+
+.pres-heading {
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+.pres-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pres-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  background: var(--app-surface);
+  border: 1.5px solid var(--app-border);
+  border-radius: 12px;
+  text-align: left;
+  color: var(--app-ink);
+}
+
+.pres-option--active {
+  border-color: var(--ion-color-primary);
+  background: rgba(232, 93, 63, 0.05);
+}
+
+.pres-option__info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pres-option__name {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.pres-option__desc {
+  font-size: 12px;
+  color: var(--app-muted);
+}
+
+.pres-option__right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.pres-option__price {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--app-ink);
+}
+
+.pres-option__price--quote {
+  font-size: 12px;
+  font-weight: 600;
+  color: #b8432a;
+}
+
+.pres-option__check {
+  font-size: 20px;
+  color: var(--ion-color-primary);
+}
+
+.sheet-footer {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  background: var(--app-surface);
+  border-top: 1px solid var(--app-border);
+}
+
+.qty-control {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+  background: var(--app-bg);
+  height: 48px;
+  flex: none;
+}
+
+.qty-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 46px;
+  border: 0;
+  background: transparent;
+  color: var(--app-ink);
+  font-size: 18px;
+}
+.qty-btn:disabled { opacity: 0.35; }
+
+.qty-value {
+  min-width: 28px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.cta-btn {
+  flex: 1;
+  min-width: 0;
+}
